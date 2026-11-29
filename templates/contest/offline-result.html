@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "bp/macros.html" import chip_class %}
+
+{% block media %}
+    <style>
+        .or-wrap { max-width: 900px; margin: 28px auto 40px; padding: 0 16px; }
+        .or-card { background: var(--c-card, #fff); border: 1px solid var(--c-line, #d9dde3); border-radius: 12px; padding: 22px 24px; margin-bottom: 18px; }
+        .or-card h2 { margin: 0 0 4px; font-size: 22px; }
+        .or-sub { margin: 0 0 16px; color: var(--c-mute, #6b7280); }
+        .or-score { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; }
+        .or-score b { display: block; font-size: 34px; line-height: 1.1; }
+        .or-score span { color: var(--c-mute, #6b7280); font-size: 13px; }
+        .or-table { width: 100%; border-collapse: collapse; }
+        .or-table th, .or-table td { padding: 8px 10px; border-bottom: 1px solid var(--c-line, #e5e7eb); text-align: left; }
+        .or-table th { font-size: 13px; color: var(--c-mute, #6b7280); font-weight: 600; }
+        .or-table .r { text-align: right; }
+        .or-note { color: var(--c-mute, #6b7280); font-size: 13px; margin: 10px 0 0; }
+        .or-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="or-wrap">
+    <section class="or-card">
+        <h2><i class="fa fa-flag-checkered"></i> {{ _('Offline exam result') }}</h2>
+        <p class="or-sub">{{ contest.name }}</p>
+        <div class="or-score">
+            <div><b>{{ score|floatformat(-3) }}</b><span>{{ _('Score') }}</span></div>
+            <div><b>{{ used|timedelta('localized') }}</b><span>{% if finished_early %}{{ _('Time used (handed in early)') }}{% else %}{{ _('Time used (time was up)') }}{% endif %}</span></div>
+            <div><b>{{ submissions|length }}</b><span>{{ _('Submissions') }}</span></div>
+        </div>
+        <p class="or-note">{{ _('Submissions that are still being judged can still change your score.') }}</p>
+    </section>
+
+    <section class="or-card">
+        <h2>{{ _('Problems') }}</h2>
+        <table class="or-table">
+            <thead><tr><th>#</th><th>{{ _('Problem') }}</th><th class="r">{{ _('Points') }}</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>{{ row.label }}</td>
+                    <td><a href="{{ url('problem_detail', row.problem.code) }}">{{ row.problem.name }}</a></td>
+                    <td class="r">
+                        {% if row.cell and row.cell.get('points') is not none %}
+                            {% if is_ICPC %}{% if row.cell.points > 0 %}<i class="fa fa-check"></i>{% else %}—{% endif %}
+                            {% else %}{{ row.cell.points|floatformat(-3) }} / {{ row.max_points|floatformat(-3) }}{% endif %}
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    {% if submissions %}
+    <section class="or-card">
+        <h2>{{ _('Your submissions') }}</h2>
+        <table class="or-table">
+            <thead><tr><th>ID</th><th>{{ _('Problem') }}</th><th>{{ _('Language') }}</th><th>{{ _('Result') }}</th><th class="r">{{ _('Points') }}</th></tr></thead>
+            <tbody>
+            {% for cs in submissions %}
+                {% set sub = cs.submission %}
+                <tr>
+                    <td><a href="{{ url('submission_status', sub.id) }}">{{ sub.id }}</a></td>
+                    <td>{{ sub.problem.code }}</td>
+                    <td>{{ sub.language.short_display_name }}</td>
+                    <td><span class="bp-chip {{ chip_class(sub.result_class) }}">{{ sub.short_status }}</span></td>
+                    <td class="r">{% if sub.is_graded and sub.status not in ('IE', 'CE', 'AB') %}{{ sub.case_points|floatformat(-3) }} / {{ sub.case_total|floatformat(0) }}{% else %}—{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+    <div class="or-actions">
+        <a class="bp-btn" href="{{ url('contest_view', contest.key) }}">{{ _('Back to contest') }}</a>
+        {% if contest.can_see_own_scoreboard(request.user) %}
+            <a class="bp-btn line" href="{{ url('contest_ranking', contest.key) }}">{{ _('Rankings') }}</a>
+        {% endif %}
+        {% if contest.allow_offline_exam and not (contest.ended and contest.disallow_virtual) %}
+            <a class="bp-btn line" href="{{ url('contest_offline', contest.key) }}">{{ _('Take it again') }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

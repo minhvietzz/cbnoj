@@ -407,6 +407,11 @@ class ContestDetail(ContestMixin, TitleMixin, CommentedDetailView):
 
         context['can_download_data'] = bool(settings.DMOJ_CONTEST_DATA_DOWNLOAD)
 
+        context['offline_attempts'] = list(
+            self.object.users.filter(user=self.request.profile, exam_mode=True, exam_end__lte=timezone.now())
+            .order_by('-virtual'),
+        ) if authenticated else []
+
         return context
 
 
@@ -604,6 +609,11 @@ class ContestJoin(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
 
         profile = request.profile
 
+        if profile.current_contest is not None and profile.current_contest.exam_active:
+            return generic_message(request, _('Already in an exam'),
+                                   _('You are taking an offline exam of "%s". Hand it in first.') %
+                                   profile.current_contest.contest.name)
+
         if not request.user.is_superuser and contest.banned_users.filter(id=profile.id).exists():
             return generic_message(request, _('Banned from joining'),
                                    _('You have been declared persona non grata for this contest. '
@@ -685,8 +695,197 @@ class ContestLeave(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
             return generic_message(request, _('No such contest'),
                                    _('You are not in contest "%s".') % contest.key, 404)
 
+        participation = profile.current_contest
+        if participation.exam_active:
+            # Leaving an offline exam is the same as handing it in.
+            participation.finish_exam()
+            profile.remove_contest()
+            participation.recompute_results()
+            return HttpResponseRedirect(reverse('contest_offline_result', args=(contest.key, participation.virtual)))
+
         profile.remove_contest()
         return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
+
+
+OFFLINE_MIN_MINUTES = 5
+OFFLINE_MAX_MINUTES = 24 * 60
+
+
+class ContestOfflineForm(ContestEntryForm):
+    duration = forms.IntegerField(min_value=OFFLINE_MIN_MINUTES, max_value=OFFLINE_MAX_MINUTES, required=True,
+                                  label=gettext_lazy('Exam duration (minutes)'))
+
+
+class ContestOfflineMixin(ContestMixin):
+    @cached_property
+    def default_minutes(self):
+        contest = self.object
+        length = contest.time_limit if contest.time_limit else contest.contest_window_length
+        minutes = int(length.total_seconds() // 60)
+        return max(OFFLINE_MIN_MINUTES, min(OFFLINE_MAX_MINUTES, minutes))
+
+    def render_form(self, form):
+        contest = self.object
+        presets = sorted({30, 45, 60, 90, 120, 180, self.default_minutes})
+        return render(self.request, 'contest/offline.html', {
+            'form': form,
+            'contest': contest,
+            'title': contest.name,
+            'presets': presets,
+            'default_minutes': self.default_minutes,
+            'min_minutes': OFFLINE_MIN_MINUTES,
+            'max_minutes': OFFLINE_MAX_MINUTES,
+            'needs_terms': bool(not self.can_edit and contest.terms),
+            'needs_access_code': bool(not self.can_edit and contest.access_code),
+        })
+
+
+class ContestOfflineStart(LoginRequiredMixin, ContestOfflineMixin, SingleObjectMixin, View):
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        problem = self.check_allowed(request)
+        if problem is not None:
+            return problem
+        return self.render_form(ContestOfflineForm(initial={'duration': self.default_minutes}))
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        problem = self.check_allowed(request)
+        if problem is not None:
+            return problem
+
+        contest = self.object
+        form = ContestOfflineForm(request.POST)
+        if not form.is_valid():
+            return self.render_form(form)
+        if not self.can_edit and contest.terms and not form.cleaned_data.get('terms_agreed'):
+            form.add_error('terms_agreed', _('You must agree to the terms to continue.'))
+            return self.render_form(form)
+        if not self.can_edit and contest.access_code and \
+                form.cleaned_data.get('access_code') != contest.access_code:
+            form.add_error('access_code', _('Wrong access code.'))
+            return self.render_form(form)
+
+        profile = request.profile
+        now = timezone.now()
+        minutes = form.cleaned_data['duration']
+        while True:
+            virtual_id = max((ContestParticipation.objects.filter(contest=contest, user=profile)
+                              .aggregate(virtual_id=Max('virtual'))['virtual_id'] or 0) + 1, 1)
+            try:
+                participation = ContestParticipation.objects.create(
+                    contest=contest, user=profile, virtual=virtual_id, real_start=now,
+                    exam_mode=True, exam_end=now + timedelta(minutes=minutes),
+                )
+            # Same race as in ContestJoin: keep trying until we win it.
+            except IntegrityError:
+                pass
+            else:
+                break
+
+        profile.current_contest = participation
+        profile.save()
+        contest._updating_stats_only = True
+        contest.update_user_count()
+        from judge.utils.exam import exam_changed
+        exam_changed(profile.id)
+        return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
+
+    def check_allowed(self, request):
+        contest = self.object
+        profile = request.profile
+
+        if not contest.can_join:
+            return generic_message(request, _('Contest not ongoing'),
+                                   _('"%s" is not currently ongoing.') % contest.name)
+        if not request.user.is_superuser and contest.banned_users.filter(id=profile.id).exists():
+            return generic_message(request, _('Banned from joining'),
+                                   _('You have been declared persona non grata for this contest. '
+                                     'You are permanently barred from joining this contest.'))
+        if not contest.allow_offline_exam:
+            return generic_message(request, _('Offline exam not allowed'),
+                                   _('Offline exam is not allowed for this contest.'))
+        if contest.ended and contest.disallow_virtual:
+            return generic_message(request, _('Virtual joining not allowed'),
+                                   _('Virtual joining is not allowed for this contest.'))
+
+        current = profile.current_contest
+        if current is not None:
+            if current.exam_active:
+                if current.contest_id == contest.id:
+                    # Already in an exam of this contest: just go back to it.
+                    return HttpResponseRedirect(reverse('contest_view', args=(contest.key,)))
+                return generic_message(request, _('Already in an exam'),
+                                       _('You are taking an offline exam of "%s". Hand it in first.') %
+                                       current.contest.name)
+            if current.live and current.contest_id != contest.id:
+                return generic_message(request, _('Already in a contest'),
+                                       _('You are taking part in "%s". Leave it before starting an offline exam.') %
+                                       current.contest.name)
+        return None
+
+
+class ContestOfflineFinish(LoginRequiredMixin, ContestMixin, SingleObjectMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        if request.method != 'POST':
+            return HttpResponseForbidden()
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        contest = self.get_object()
+        profile = request.profile
+        participation = profile.current_contest
+        if participation is None or participation.contest_id != contest.id or not participation.exam_mode:
+            return generic_message(request, _('No such contest'),
+                                   _('You are not taking an offline exam of "%s".') % contest.key, 404)
+
+        participation.finish_exam()
+        profile.remove_contest()
+        participation.recompute_results()
+        return HttpResponseRedirect(reverse('contest_offline_result', args=(contest.key, participation.virtual)))
+
+
+class ContestOfflineResult(LoginRequiredMixin, ContestMixin, TitleMixin, DetailView):
+    template_name = 'contest/offline-result.html'
+
+    def get_title(self):
+        return _('Offline exam result: %s') % self.object.name
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        self.participation = ContestParticipation.objects.filter(
+            contest=self.object, user=request.profile, virtual=kwargs['attempt'], exam_mode=True,
+        ).first()
+        if self.participation is None:
+            return generic_message(request, _('No such exam'), _('You have no such offline exam.'), 404)
+        if self.participation.exam_active:
+            return HttpResponseRedirect(reverse('contest_view', args=(self.object.key,)))
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        contest = self.object
+        participation = self.participation
+        problems = list(contest.contest_problems.select_related('problem').order_by('order'))
+        breakdown = contest.format.get_problem_breakdown(participation, problems)
+        rows = []
+        for index, (contest_problem, cell) in enumerate(zip(problems, breakdown)):
+            rows.append({
+                'label': contest.get_label_for_problem(index),
+                'problem': contest_problem.problem,
+                'max_points': contest_problem.points,
+                'cell': cell or {},
+            })
+        context['participation'] = participation
+        context['rows'] = rows
+        context['submissions'] = list(
+            participation.submissions.select_related('submission__problem', 'submission__language', 'problem')
+            .order_by('-submission__id'))
+        context['used'] = (participation.exam_end - participation.real_start)
+        context['finished_early'] = participation.exam_finished_at is not None
+        context['score'] = round(participation.score, contest.points_precision)
+        context['is_ICPC'] = contest.format.name == ICPCContestFormat.name
+        return context
 
 
 ContestDay = namedtuple('ContestDay', 'date is_pad is_today starts ends oneday')
@@ -1001,6 +1200,14 @@ class ContestRankingBase(ContestMixin, TitleMixin, DetailView):
     def check_can_see_own_scoreboard(self):
         if not self.object.can_see_own_scoreboard(self.request.user):
             raise Http404()
+
+    def get_object(self, queryset=None):
+        contest = super().get_object(queryset)
+        # Every ranking page (including the public and official ones) stays closed during an offline exam.
+        if contest.is_in_offline_exam(self.request.user):
+            raise PermissionDenied(_('Rankings are hidden while you are in an offline exam. '
+                                     'Hand in to see them.'))
+        return contest
 
     def _build_json_base(self):
         """Returns (problems, problems_data, contest_dict) with fields shared by all ranking JSON views."""
@@ -1434,7 +1641,7 @@ class ContestReplayData(ContestMixin, SingleObjectMixin, View):
     def get(self, request, *args, **kwargs):
         contest = self.get_object()
 
-        if not contest.can_replay:
+        if not contest.can_replay or contest.is_in_offline_exam(request.user):
             raise Http404()
 
         version = kwargs['version']

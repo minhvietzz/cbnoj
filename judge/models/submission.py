@@ -216,6 +216,12 @@ class Submission(models.Model):
     def is_graded(self):
         return self.status not in ('QU', 'P', 'G')
 
+    @property
+    def exam_hidden(self):
+        """Verdict and score are hidden while the owner is still in an offline exam of the contest."""
+        from judge.utils.exam import is_exam_hidden
+        return is_exam_hidden(self.user_id, self.contest_object_id)
+
     @cached_property
     def contest_key(self):
         if hasattr(self, 'contest'):

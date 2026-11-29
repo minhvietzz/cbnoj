@@ -149,6 +149,7 @@ class ContestAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, SortableAdminBa
     fieldsets = (
         (None, {'fields': ('key', 'name', 'authors', 'curators', 'testers')}),
         (_('Settings'), {'fields': ('is_visible', 'use_clarifications', 'push_announcements', 'disallow_virtual',
+                                    'allow_offline_exam',
                                     'hide_problem_tags', 'hide_problem_authors', 'show_short_display',
                                     'run_pretests_only', 'locked_after', 'scoreboard_visibility',
                                     'ranking_access_code', 'scoreboard_cache_timeout', 'show_submission_list',
@@ -394,7 +395,8 @@ class ContestParticipationForm(ModelForm):
 
 
 class ContestParticipationAdmin(admin.ModelAdmin):
-    fields = ('contest', 'user', 'real_start', 'virtual', 'is_disqualified')
+    fields = ('contest', 'user', 'real_start', 'virtual', 'is_disqualified', 'exam_mode', 'exam_end',
+              'exam_finished_at')
     list_display = ('contest', 'username', 'show_virtual', 'real_start', 'score', 'cumtime', 'tiebreaker')
     actions = ['recalculate_results']
     actions_on_bottom = actions_on_top = True
@@ -406,6 +408,7 @@ class ContestParticipationAdmin(admin.ModelAdmin):
         return super(ContestParticipationAdmin, self).get_queryset(request).only(
             'contest__name', 'contest__format_name', 'contest__format_config',
             'user__user__username', 'real_start', 'score', 'cumtime', 'tiebreaker', 'virtual',
+            'exam_mode', 'exam_end', 'exam_finished_at',
         )
 
     def save_model(self, request, obj, form, change):

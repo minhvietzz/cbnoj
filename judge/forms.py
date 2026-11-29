@@ -907,6 +907,7 @@ class ContestForm(ModelForm):
             'frozen_last_minutes',
             'push_announcements',
             'disallow_virtual',
+            'allow_offline_exam',
             'description',
             'tags',
             'access_code',

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block media %}
+    <style>
+        .ox-wrap { max-width: 760px; margin: 28px auto 40px; padding: 0 16px; }
+        .ox-card { background: var(--c-card, #fff); color: inherit; border: 1px solid var(--c-line, #d9dde3); border-radius: 12px; padding: 22px 24px; }
+        .ox-card h2 { margin: 0 0 4px; font-size: 22px; }
+        .ox-sub { margin: 0 0 18px; color: var(--c-mute, #6b7280); }
+        .ox-rules { margin: 0 0 20px; padding: 14px 16px 14px 34px; border-radius: 10px; background: var(--c-blue-soft, #eef4ff); }
+        .ox-rules li { margin: 4px 0; }
+        .ox-lbl { display: block; font-weight: 600; margin: 0 0 8px; }
+        .ox-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        body .ox-presets button.ox-chip { border: 1px solid var(--c-line, #cfd5dd) !important; background: transparent !important; color: inherit !important; border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; box-shadow: none; }
+        body .ox-presets button.ox-chip:hover { border-color: var(--c-blue, #2563eb) !important; }
+        body .ox-presets button.ox-chip.on { background: var(--c-blue, #2563eb) !important; border-color: var(--c-blue, #2563eb) !important; color: #fff !important; }
+        .ox-custom { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        .ox-custom input[type=number] { width: 110px; padding: 7px 10px; font: inherit; }
+        .ox-hint { color: var(--c-mute, #6b7280); font-size: 13px; }
+        .ox-err { color: var(--c-bad-fg, #b42318); margin: 6px 0 0; }
+        .ox-block { margin-top: 18px; }
+        .ox-terms { border: 1px solid var(--c-line, #d9dde3); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; }
+        .ox-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 12px; flex-wrap: wrap; }
+        .ox-actions .ox-go { padding: 10px 26px; font-size: 16px; }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="ox-wrap">
+    <form class="ox-card" action="" method="post" id="offline-form">
+        {% csrf_token %}
+        <h2><i class="fa fa-pencil-square-o"></i> {{ _('Offline exam') }}</h2>
+        <p class="ox-sub">{{ contest.name }}</p>
+
+        <ul class="ox-rules">
+            <li>{{ _('You take the contest alone, on your own clock, whether it is running or already over.') }}</li>
+            <li>{{ _('Rankings, scores and verdicts stay hidden until you hand in or the time is up.') }}</li>
+            <li>{{ _('Press "Hand in" when you are done: the exam ends at once and you see your results.') }}</li>
+            <li>{{ _('Your attempt never appears in the live ranking.') }}</li>
+        </ul>
+
+        <label class="ox-lbl" for="id_duration">{{ _('Exam duration') }}</label>
+        <div class="ox-presets" id="ox-presets">
+            {% for m in presets %}
+                <button type="button" class="ox-chip" data-min="{{ m }}">{% if m >= 60 and m % 60 == 0 %}{{ m // 60 }} {{ _('hours') }}{% elif m > 60 %}{{ m // 60 }} {{ _('hours') }} {{ m % 60 }} {{ _('min') }}{% else %}{{ m }} {{ _('min') }}{% endif %}</button>
+            {% endfor %}
+        </div>
+        <div class="ox-custom">
+            <input type="number" name="duration" id="id_duration" min="{{ min_minutes }}" max="{{ max_minutes }}" step="1"
+                   value="{{ form.duration.value() or default_minutes }}" required>
+            <span>{{ _('minutes') }}</span>
+            <span class="ox-hint">({{ min_minutes }} – {{ max_minutes }})</span>
+        </div>
+        {% if form.duration.errors %}<p class="ox-err">{{ form.duration.errors|join(' ') }}</p>{% endif %}
+
+        {% if needs_terms %}
+            <div class="ox-block">
+                <div class="ox-terms">{{ contest.terms|markdown('contest', MATH_ENGINE)|reference|str|safe }}</div>
+                <label>{{ form.terms_agreed }} {{ form.terms_agreed.label }}</label>
+                {% if form.terms_agreed.errors %}<p class="ox-err">{{ form.terms_agreed.errors.0 }}</p>{% endif %}
+            </div>
+        {% endif %}
+        {% if needs_access_code %}
+            <div class="ox-block">
+                <label class="ox-lbl" for="id_access_code">{{ _('Please enter your access code:') }}</label>
+                {{ form.access_code }}
+                {% if form.access_code.errors %}<p class="ox-err">{{ form.access_code.errors.0 }}</p>{% endif %}
+            </div>
+        {% endif %}
+
+        <div class="ox-actions">
+            <a class="bp-btn line" href="{{ url('contest_view', contest.key) }}">{{ _('Cancel') }}</a>
+            <button type="submit" class="bp-btn ox-go">{{ _('Start exam') }}</button>
+        </div>
+    </form>
+</div>
+<script>
+    (function () {
+        var input = document.getElementById('id_duration');
+        var buttons = document.querySelectorAll('#ox-presets button');
+        function sync() {
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].classList.toggle('on', buttons[i].getAttribute('data-min') === String(input.value));
+            }
+        }
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].addEventListener('click', function () {
+                input.value = this.getAttribute('data-min');
+                sync();
+            });
+        }
+        input.addEventListener('input', sync);
+        sync();
+    })();
+</script>
+{% endblock %}

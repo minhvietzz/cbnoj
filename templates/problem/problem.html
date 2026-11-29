@@ -563,8 +563,9 @@
                     {% for s in recent_submissions %}
                         <a class="pd-sub" href="{{ url('submission_status', s.id) }}">
                             <span class="pd-sub-t">{{ s.date|date('H:i · d/m') }}</span>
-                            <span class="bp-chip {{ chip_class(s.result_class) }}" title="{{ s.long_status }}">{{ s.short_status }}</span>
-                            <span class="pd-sub-p">{% if s.is_graded and s.status not in ('IE', 'CE', 'AB') %}{{ s.case_points|floatformat(-3) }}/{{ s.case_total|floatformat(0) }}{% elif s.is_graded %}—{% else %}<i class="fa fa-spinner fa-pulse"></i>{% endif %}</span>
+                            {% set s_hidden = s.exam_hidden and not request.user.is_superuser %}
+                            {% if s_hidden %}<span class="bp-chip grey" title="{{ _('Result hidden until you hand in') }}"><i class="fa fa-lock"></i> {{ _('Received') }}</span>{% else %}<span class="bp-chip {{ chip_class(s.result_class) }}" title="{{ s.long_status }}">{{ s.short_status }}</span>{% endif %}
+                            <span class="pd-sub-p">{% if s_hidden %}—{% elif s.is_graded and s.status not in ('IE', 'CE', 'AB') %}{{ s.case_points|floatformat(-3) }}/{{ s.case_total|floatformat(0) }}{% elif s.is_graded %}—{% else %}<i class="fa fa-spinner fa-pulse"></i>{% endif %}</span>
                         </a>
                     {% else %}
                         <div class="bp-empty">{{ _('You have not submitted this problem yet.') }}</div>

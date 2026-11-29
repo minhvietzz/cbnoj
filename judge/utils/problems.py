@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop
 
 from judge.models import ContestSubmission, Problem, Submission, SubmissionTestCase
+from judge.utils.exam import exam_contest_ids
 
 __all__ = ['contest_completed_ids', 'get_result_data', 'user_completed_ids', 'user_editable_ids', 'user_tester_ids']
 
@@ -23,6 +24,8 @@ def user_editable_ids(profile, problem_ids):
 
 
 def contest_completed_ids(participation):
+    if participation.exam_active:
+        return set()
     key = 'contest_complete:%d' % participation.id
     result = cache.get(key)
     if result is None:
@@ -33,6 +36,11 @@ def contest_completed_ids(participation):
 
 
 def user_completed_ids(profile):
+    # While an offline exam is running its submissions must not show up as solved (and nothing is cached then).
+    exam_contests = exam_contest_ids(profile.id)
+    if exam_contests:
+        return set(Submission.objects.filter(user=profile, result='AC').exclude(contest_object_id__in=exam_contests)
+                   .values_list('problem_id', flat=True).distinct())
     key = 'user_complete:%d' % profile.id
     result = cache.get(key)
     if result is None:
@@ -43,6 +51,8 @@ def user_completed_ids(profile):
 
 
 def contest_attempted_ids(participation):
+    if participation.exam_active:
+        return set()
     key = 'contest_attempted:%s' % participation.id
     result = cache.get(key)
     if result is None:
@@ -52,6 +62,10 @@ def contest_attempted_ids(participation):
 
 
 def user_attempted_ids(profile):
+    exam_contests = exam_contest_ids(profile.id)
+    if exam_contests:
+        return set(profile.submission_set.exclude(contest_object_id__in=exam_contests)
+                   .values_list('problem_id', flat=True).distinct())
     key = 'user_attempted:%s' % profile.id
     result = cache.get(key)
     if result is None:

@@ -13343,3 +13343,132 @@ msgstr "Tổ chức này chưa có khóa học."
 
 msgid "Give"
 msgstr "Giao"
+
+msgid "Allow offline exam"
+msgstr "Cho phép thi offline"
+
+msgid "Let users take this contest alone in a timed exam mode (hidden ranking and scores until they hand in), whether the contest is running or over."
+msgstr "Cho phép từng người tự thi kỳ thi này ở chế độ thi offline có tính giờ (ẩn xếp hạng và điểm cho đến khi nộp bài), dù kỳ thi đang diễn ra hay đã kết thúc."
+
+msgid "offline exam"
+msgstr "thi offline"
+
+msgid "A private timed attempt: no ranking, no scores shown until the user hands in or the time is up."
+msgstr "Lượt thi riêng có tính giờ: không hiện xếp hạng và điểm cho đến khi nộp bài hoặc hết giờ."
+
+msgid "offline exam end"
+msgstr "giờ kết thúc thi offline"
+
+msgid "When the offline exam ends (or ended)."
+msgstr "Thời điểm lượt thi offline kết thúc (hoặc đã kết thúc)."
+
+msgid "handed in at"
+msgstr "nộp bài lúc"
+
+msgid "Set when the user hands in the offline exam early."
+msgstr "Có giá trị khi người thi nộp bài sớm."
+
+msgid "Exam duration (minutes)"
+msgstr "Thời gian thi (phút)"
+
+msgid "Offline exam not allowed"
+msgstr "Không cho thi offline"
+
+msgid "Offline exam is not allowed for this contest."
+msgstr "Kỳ thi này không cho phép thi offline."
+
+msgid "Already in an exam"
+msgstr "Đang trong một lượt thi"
+
+msgid "You are taking an offline exam of \"%s\". Hand it in first."
+msgstr "Bạn đang thi offline kỳ thi \"%s\". Hãy nộp bài trước."
+
+msgid "Already in a contest"
+msgstr "Đang tham gia một kỳ thi"
+
+msgid "You are taking part in \"%s\". Leave it before starting an offline exam."
+msgstr "Bạn đang tham gia kỳ thi \"%s\". Hãy thoát khỏi đó trước khi thi offline."
+
+msgid "You are not taking an offline exam of \"%s\"."
+msgstr "Bạn không ở trong lượt thi offline của kỳ thi \"%s\"."
+
+msgid "Offline exam result: %s"
+msgstr "Kết quả thi offline: %s"
+
+msgid "No such exam"
+msgstr "Không có lượt thi này"
+
+msgid "You have no such offline exam."
+msgstr "Bạn không có lượt thi offline này."
+
+msgid "Rankings are hidden while you are in an offline exam. Hand in to see them."
+msgstr "Xếp hạng bị ẩn khi bạn đang thi offline. Hãy nộp bài để xem."
+
+msgid "Hand in now? You will leave the exam and see your results."
+msgstr "Nộp bài ngay? Bạn sẽ thoát khỏi lượt thi và xem được kết quả."
+
+msgid "Hand in"
+msgstr "Nộp bài"
+
+msgid "Offline exam"
+msgstr "Thi offline"
+
+msgid "You take the contest alone, on your own clock, whether it is running or already over."
+msgstr "Bạn tự thi một mình theo đồng hồ riêng, dù kỳ thi đang diễn ra hay đã kết thúc."
+
+msgid "Rankings, scores and verdicts stay hidden until you hand in or the time is up."
+msgstr "Xếp hạng, điểm và kết quả chấm được ẩn cho đến khi bạn nộp bài hoặc hết giờ."
+
+msgid "Press \"Hand in\" when you are done: the exam ends at once and you see your results."
+msgstr "Làm xong bấm \"Nộp bài\": lượt thi kết thúc ngay và bạn xem được kết quả."
+
+msgid "Your attempt never appears in the live ranking."
+msgstr "Lượt thi này không bao giờ xuất hiện trong bảng xếp hạng chính thức."
+
+msgid "Exam duration"
+msgstr "Thời gian thi"
+
+msgid "min"
+msgstr "phút"
+
+msgid "Start exam"
+msgstr "Bắt đầu thi"
+
+msgid "Offline exam result"
+msgstr "Kết quả thi offline"
+
+msgid "Time used (handed in early)"
+msgstr "Thời gian đã dùng (nộp sớm)"
+
+msgid "Time used (time was up)"
+msgstr "Thời gian đã dùng (hết giờ)"
+
+msgid "Submissions that are still being judged can still change your score."
+msgstr "Các bài nộp đang chấm vẫn có thể làm điểm thay đổi."
+
+msgid "Your submissions"
+msgstr "Các bài nộp của bạn"
+
+msgid "Back to contest"
+msgstr "Về kỳ thi"
+
+msgid "Take it again"
+msgstr "Thi lại"
+
+msgid "Offline exam, %(countdown)s remaining."
+msgstr "Đang thi offline, còn %(countdown)s."
+
+msgid "Rankings and scores are hidden until you hand in."
+msgstr "Xếp hạng và điểm bị ẩn cho đến khi bạn nộp bài."
+
+msgid "Your offline exams"
+msgstr "Các lượt thi offline của bạn"
+
+msgid "Result hidden until you hand in"
+msgstr "Kết quả ẩn cho đến khi bạn nộp bài"
+
+msgid "This submission was made in an offline exam. Its result stays hidden until you hand in or the time is up."
+msgstr "Bài nộp này thuộc lượt thi offline. Kết quả được ẩn cho đến khi bạn nộp bài hoặc hết giờ."
+
+msgid "Received"
+msgstr "Đã nhận"

@@ -25,7 +25,9 @@
 {% endif %}
 {% set is_pretest = submission.is_pretested %}
 
-{% if submission.status != 'IE' %}
+{% if submission.exam_hidden and not request.user.is_superuser %}
+    <div class="sd-note"><i class="fa fa-lock"></i> {{ _('This submission was made in an offline exam. Its result stays hidden until you hand in or the time is up.') }}</div>
+{% elif submission.status != 'IE' %}
     {% if submission.status == 'QU' %}
         <div class="sd-note"><i class="fa fa-spinner fa-pulse"></i> {{ _('We are waiting for a suitable judge to process your submission...') }}</div>
     {% elif submission.status == 'P' %}

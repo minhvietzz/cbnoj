@@ -92,16 +92,22 @@
 
 {% block body %}
     {% set can_edit = submission.problem.is_editable_by(request.user) %}
-    {% set show_usage = can_view_testcase_status and submission.is_graded and submission.status not in ('IE', 'CE', 'AB') %}
+    {% set exam_hidden = submission.exam_hidden and not request.user.is_superuser %}
+    {% set show_usage = can_view_testcase_status and not exam_hidden and submission.is_graded and submission.status not in ('IE', 'CE', 'AB') %}
     <div class="bp-page sd-page">
     <section class="bp-card sd-hero" id="sub-hero">
         <div class="sd-hero-top">
             <div class="sd-verdict">
-                {% if not submission.is_graded %}<i class="fa fa-spinner fa-pulse"></i>{% endif %}
-                <span class="bp-chip sd-big {{ chip_class(submission.result_class) }}">{{ submission.short_status }}</span>
-                <span>{{ submission.long_status }}</span>
+                {% if exam_hidden %}
+                    <span class="bp-chip sd-big grey"><i class="fa fa-lock"></i> {{ _('Received') }}</span>
+                    <span>{{ _('Result hidden until you hand in') }}</span>
+                {% else %}
+                    {% if not submission.is_graded %}<i class="fa fa-spinner fa-pulse"></i>{% endif %}
+                    <span class="bp-chip sd-big {{ chip_class(submission.result_class) }}">{{ submission.short_status }}</span>
+                    <span>{{ submission.long_status }}</span>
+                {% endif %}
             </div>
-            {% if submission.is_graded and submission.status not in ('IE', 'CE', 'AB') %}
+            {% if not exam_hidden and submission.is_graded and submission.status not in ('IE', 'CE', 'AB') %}
                 <div class="sd-score">{{ submission.case_points|floatformat(-3) }}<small>/ {{ submission.case_total|floatformat(0) }}</small></div>
             {% endif %}
         </div>
@@ -111,7 +117,7 @@
                 <span><b>{% if submission.result == 'TLE' %}---{% else %}{{ submission.time|floatformat(3) }} s{% endif %}</b><span>{{ _('Time') }}</span></span>
                 {% if submission.memory is not none %}<span><b>{{ submission.memory|kbdetailformat }}</b><span>{{ _('Memory') }}</span></span>{% endif %}
             {% endif %}
-            {% if submission.is_graded and submission.status not in ('IE', 'CE', 'AB') %}
+            {% if not exam_hidden and submission.is_graded and submission.status not in ('IE', 'CE', 'AB') %}
                 <span><b>{{ submission.points|floatformat(2) }}/{{ submission.problem.points|floatformat(2) }}</b><span>{{ _('Points') }}</span></span>
             {% endif %}
         </div>

@@ -1,6 +1,7 @@
 {% from "bp/macros.html" import chip_class %}
 {% set can_view, can_edit = submission_layout(submission, profile_id, request.user, completed_problem_ids, editable_problem_ids, tester_problem_ids) %}
-{% set can_view_testcase_status = request.user.is_superuser or submission.problem.testcase_result_visibility_mode == 'A' %}
+{% set exam_hidden = submission.exam_hidden and not request.user.is_superuser %}
+{% set can_view_testcase_status = request.user.is_superuser or (submission.problem.testcase_result_visibility_mode == 'A' and not exam_hidden) %}
 <td class="bp-mono sb-id">{% if can_view %}<a href="{{ url('submission_status', submission.id) }}">{{ submission.id }}</a>{% else %}{{ submission.id }}{% endif %}</td>
 <td class="bp-mute sb-time" title="{{ submission.date|date('d/m/Y H:i:s') }}">{{ submission.date|date('H:i · d/m') }}</td>
 <td class="sb-user">{{ link_user(submission.user) }}</td>
@@ -13,14 +14,18 @@
     </td>
 {% endif %}
 <td class="sb-res">
-    {% if submission.status == 'G' %}
+    {% if exam_hidden %}
+        <span class="bp-chip grey" title="{{ _('Result hidden until you hand in') }}"><i class="fa fa-lock"></i> {{ _('Received') }}</span>
+    {% elif submission.status == 'G' %}
         <span class="bp-chip info"><i class="fa fa-spinner fa-pulse"></i>{% if can_view_testcase_status and submission.current_testcase > 0 %} #{{ submission.current_testcase }}{% endif %}</span>
     {% else %}
         <span class="bp-chip {{ chip_class(submission.result_class) }}" title="{{ submission.long_status }}">{{ submission.short_status }}</span>
     {% endif %}
 </td>
 <td class="bp-r sb-pts">
-    {%- if submission.is_graded -%}
+    {%- if exam_hidden -%}
+        —
+    {%- elif submission.is_graded -%}
         {%- if submission.status in ('IE', 'CE', 'AB') -%}
             —
         {%- else -%}

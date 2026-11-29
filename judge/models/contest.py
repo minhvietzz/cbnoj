@@ -200,6 +200,12 @@ class Contest(models.Model):
                                            help_text=_('Disallow virtual joining after contest has ended.'),
                                            default=False)
 
+    allow_offline_exam = models.BooleanField(verbose_name=_('Allow offline exam'),
+                                             help_text=_('Let users take this contest alone in a timed exam mode '
+                                                         '(hidden ranking and scores until they hand in), '
+                                                         'whether the contest is running or over.'),
+                                             default=True)
+
     ranking_access_code = models.CharField(verbose_name=_('ranking access code'),
                                            help_text=_('An optional code to view the contest ranking. '
                                                        'Leave it blank to disable.'),
@@ -279,7 +285,17 @@ class Contest(models.Model):
                 and (profile.current_contest.contest.can_join or profile.current_contest.spectate)
         return False
 
+    def is_in_offline_exam(self, user):
+        """True while `user` is in an unfinished offline exam of this contest (ranking and scores are hidden)."""
+        if not user.is_authenticated:
+            return False
+        participation = user.profile.current_contest
+        return (participation is not None and participation.contest_id == self.id and
+                participation.exam_active)
+
     def can_see_own_scoreboard(self, user):
+        if self.is_in_offline_exam(user):
+            return False
         if self.can_see_full_scoreboard(user):
             return True
         if not self.can_join:
@@ -289,6 +305,8 @@ class Contest(models.Model):
         return True
 
     def can_see_full_scoreboard(self, user):
+        if self.is_in_offline_exam(user):
+            return False
         if self.show_scoreboard:
             return True
         if not user.is_authenticated:
@@ -650,6 +668,13 @@ class ContestParticipation(models.Model):
     virtual = models.IntegerField(verbose_name=_('virtual participation id'), default=LIVE,
                                   help_text=_('0 means non-virtual, otherwise the n-th virtual participation.'))
     format_data = JSONField(verbose_name=_('contest format specific data'), null=True, blank=True)
+    exam_mode = models.BooleanField(verbose_name=_('offline exam'), default=False,
+                                    help_text=_('A private timed attempt: no ranking, no scores shown until the '
+                                                'user hands in or the time is up.'))
+    exam_end = models.DateTimeField(verbose_name=_('offline exam end'), null=True, blank=True, db_index=True,
+                                    help_text=_('When the offline exam ends (or ended).'))
+    exam_finished_at = models.DateTimeField(verbose_name=_('handed in at'), null=True, blank=True,
+                                            help_text=_('Set when the user hands in the offline exam early.'))
 
     def recompute_results(self):
         with transaction.atomic():
@@ -714,9 +739,28 @@ class ContestParticipation(models.Model):
         contest = self.contest
         return contest.start_time if contest.time_limit is None and (self.live or self.spectate) else self.real_start
 
+    @property
+    def exam_active(self):
+        """An offline exam that has neither been handed in nor run out of time."""
+        return self.exam_mode and self.exam_end is not None and self.exam_end > timezone.now()
+
+    def finish_exam(self):
+        """Hand in an offline exam: ends it now, which also lifts the hidden ranking and scores."""
+        now = timezone.now()
+        if self.exam_mode and self.exam_end is not None and self.exam_end > now:
+            self.exam_end = now
+            self.exam_finished_at = now
+            self.save(update_fields=['exam_end', 'exam_finished_at'])
+            from judge.utils.exam import exam_changed
+            exam_changed(self.user_id)
+            self.__dict__.pop('end_time', None)
+    finish_exam.alters_data = True
+
     @cached_property
     def end_time(self):
         contest = self.contest
+        if self.exam_mode and self.exam_end is not None:
+            return self.exam_end
         if self.spectate:
             return contest.end_time
         if self.virtual:

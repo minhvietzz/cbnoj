@@ -32,6 +32,16 @@
     {% endif %}
 
     {% if request.user.is_authenticated %}
+      {% if is_in_contest and request.participation.exam_active %}
+        {# Offline exam in progress: the only way out is to hand in. #}
+        <form action="{{ url('contest_offline_finish', contest.key) }}" method="post"
+              class="contest-join-pseudotab unselectable button"
+              data-confirm="{{ _('Hand in now? You will leave the exam and see your results.') }}"
+              onsubmit="return confirm(this.dataset.confirm);">
+            {% csrf_token %}
+            <input type="submit" class="leaving-forever" value="{{ _('Hand in') }}">
+        </form>
+      {% else %}
         {% if contest.can_join or contest.require_registration or is_editor or is_tester %}
             {% if contest.ended %}
                 {# Allow users to leave the virtual contest #}
@@ -89,6 +99,13 @@
                 {% endif %}
             {% endif %}
         {% endif %}
+        {% if contest.can_join and contest.allow_offline_exam and not (contest.ended and contest.disallow_virtual) %}
+            <form action="{{ url('contest_offline', contest.key) }}" method="get"
+                  class="contest-join-pseudotab unselectable button">
+                <input type="submit" value="{{ _('Offline exam') }}" class="contest-join">
+            </form>
+        {% endif %}
+      {% endif %}
     {% elif (contest.can_join and not contest.require_registration) or contest.can_register %}
         <form action="{{ url('auth_login') }}" method="get"
               class="contest-join-pseudotab unselectable button">

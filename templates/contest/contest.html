@@ -57,6 +57,7 @@
                 {% elif ct_state == 'upcoming' %}{{ _('Upcoming') }}
                 {% elif ct_state == 'ended' %}{{ _('Finished') }}
                 {% elif ct_state == 'spectate' %}{{ _('Spectating') }}
+                {% elif request.participation.exam_mode %}{{ _('Offline exam') }}
                 {% else %}{{ _('Virtual participation') }}{% endif %}
             </span>
             {% if contest.is_rated %}<span class="ct-badge"><i class="fa fa-line-chart"></i> {{ _('Rated') }}</span>{% endif %}
@@ -66,6 +67,8 @@
             {%- if is_in_contest and not request.participation.live -%}
                 {% if request.participation.spectate %}
                     {{- _('Spectating, contest ends in %(countdown)s.', countdown=as_countdown(contest.time_before_end)) -}}
+                {% elif request.participation.exam_mode and request.participation.end_time %}
+                    {{- _('Offline exam, %(countdown)s remaining.', countdown=as_countdown(request.participation.time_remaining)) -}}
                 {% elif request.participation.end_time %}
                     {{- _('Participating virtually, %(countdown)s remaining.', countdown=as_countdown(request.participation.time_remaining)) -}}
                 {% else %}
@@ -89,6 +92,9 @@
                 {% endif %}
             {%- endif -%}
         </a>
+        {% if is_in_contest and request.participation.exam_mode %}
+            <div class="ct-time"><i class="fa fa-lock"></i> {{ _('Rankings and scores are hidden until you hand in.') }}</div>
+        {% endif %}
         <div id="time" class="ct-time">
             <i class="fa fa-clock-o"></i>
             {% with start_time=contest.start_time|date(_("F j, Y, G:i T")) %}
@@ -207,6 +213,22 @@
             </details>
         {% endif %}
     </section>
+
+    {% if offline_attempts %}
+        <section class="ct-section">
+            <div class="ct-head"><h2 class="ct-h"><i class="fa fa-fw fa-pencil-square-o"></i> {{ _('Your offline exams') }}</h2></div>
+            <div class="problem-rows ct-problems">
+                {% for att in offline_attempts %}
+                    <div class="pr-row">
+                        <span class="pr-main"><span class="pr-line">
+                            <a class="pr-name" href="{{ url('contest_offline_result', contest.key, att.virtual) }}">{{ att.real_start|date(_('N j, Y, g:i a')) }}</a>
+                        </span></span>
+                        <span class="pr-pts"><span class="pr-pbubble pb-b" title="{{ _('Score') }}">{{ att.score|floatformat(-2) }}</span></span>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
 
     {% if is_in_contest or contest.ended or request.user.is_superuser or is_editor or is_tester %}
         <section class="contest-problems ct-section">
