@@ -3,6 +3,8 @@
 <html>
 <head>
     <link rel="stylesheet" href="{{ urljoin(url, static('style.css')) }}">
+    <link rel="stylesheet" href="{{ urljoin(url, static('be-vietnam-pro.css')) }}">
+    <link rel="stylesheet" href="{{ urljoin(url, static('jetbrains-mono.css')) }}">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <style>
         html {
@@ -10,45 +12,15 @@
         }
 
         body {
+            margin: 0;
             overflow: hidden;
-            background: white;
-        }
-
-        tr {
-            page-break-inside: avoid;
-        }
-
-        #info-table {
-            width: auto;
-            background: white;
-        }
-
-        #info-table td {
-            text-align: left;
-        }
-
-        #info-table td.value {
-            min-width: 10em;
-        }
-
-        #info-table td.key {
-            font-weight: bold;
-        }
-
-        .lang-limit {
-            margin-left: 1.5em;
-        }
-
-        .lang-name:after {
-            content: ": ";
-        }
-
-        .problem-info-entry {
-            vertical-align: top;
-            float: center;
-            padding: 0.6em;
-            display: inline-block;
-            text-align: left;
+            background: none;
+            color: #15171C;
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         /* margin 0 makes the browser drop its own date / title / URL header and footer;
@@ -73,12 +45,17 @@
             border-collapse: collapse;
         }
 
-        table.page-wrap > thead > tr > td, table.page-wrap > tfoot > tr > td {
-            height: 10mm;
+        /* top margin 48px; bottom margin leaves room for the footer line */
+        table.page-wrap > thead > tr > td {
+            height: 48px;
+        }
+
+        table.page-wrap > tfoot > tr > td {
+            height: 76px;
         }
 
         table.page-wrap > tbody > tr > td {
-            padding: 0 15mm !important;
+            padding: 0 64px !important;
             vertical-align: top;
         }
 
@@ -90,88 +67,316 @@
             page-break-inside: avoid;
         }
 
-        body {
-            font-size: 14px;
-            line-height: 1.4;
-            color: #111;
+        /* faint logo behind the text; fixed elements repeat on every printed page */
+        .exam-watermark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: -1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .exam-watermark img {
+            display: block;
+            width: 480px;
+            height: 348px;
+            filter: grayscale(1) brightness(0.55);
+            opacity: 0.07;
+        }
+
+        .exam-foot {
+            position: fixed;
+            left: 64px;
+            right: 64px;
+            bottom: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-top: 8px;
+            border-top: 1px solid #9A9CA3;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #4A4D55;
+            background: white;
         }
 
         .exam-head {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #1a2b4c;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1.5px solid #15171C;
         }
 
-        .exam-chip {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: #0003d4;
-            color: #ffc107;
-            font-weight: 900;
-            font-size: 16px;
-            line-height: 34px;
-            text-align: center;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
+        .exam-brandbox {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .exam-logo {
+            display: block;
+            width: 66px;
+            height: 43px;
         }
 
         .exam-brand {
-            font-size: 18px;
-            font-weight: 900;
-            color: #0003d4;
-            line-height: 1.1;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.25;
+            font-size: 15px;
+            font-weight: 600;
         }
 
         .exam-brand small {
-            display: block;
-            font-size: 11px;
-            font-weight: 600;
-            color: #555;
+            font-size: 12px;
+            font-weight: 400;
+            color: #4A4D55;
+        }
+
+        .exam-code {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            line-height: 1.3;
+        }
+
+        .exam-code small {
+            font-size: 12px;
+            color: #4A4D55;
+        }
+
+        .exam-code code {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 13px;
+            background: none;
+            border: 0;
+            padding: 0;
+            color: #15171C;
+        }
+
+        .exam-titlebox {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 22px 0 16px;
+            border-bottom: 1px solid #9A9CA3;
         }
 
         .exam-title {
-            margin: 12px 0 4px;
+            margin: 0;
+            letter-spacing: normal;
+            font-size: 30px;
+            line-height: 1.2;
+            font-weight: 700;
             text-align: center;
-            font-size: 26px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
+        }
+
+        body .content-description.printing h1.exam-title {
+            margin: 0;
+            padding: 0;
+            font-size: 30px;
+            line-height: 1.2;
+            font-weight: 700;
+            letter-spacing: normal;
+            color: #15171C;
+            text-align: center;
         }
 
         .exam-limits {
-            margin: 0 0 14px;
-            text-align: center;
+            display: flex;
+            justify-content: center;
+            gap: 28px;
             font-size: 14px;
-        }
-
-        .exam-limits .problem-info-entry {
-            padding: 0.2em 1.2em;
+            line-height: 1.6;
         }
 
         .exam-limits b {
-            font-weight: 800;
+            font-weight: 600;
         }
 
-        .exam-rule {
+        .lang-limit {
+            font-size: 12px;
+            color: #4A4D55;
+        }
+
+        .lang-name:after {
+            content: ": ";
+        }
+
+        .exam-titlebox {
+            margin-bottom: 22px;
+        }
+
+        /* Pagination built by the script below: one fixed A4 sheet per page, so the page number is exact. */
+        #sheets {
+            display: none;
+        }
+
+        body.paginated #sheets {
+            display: block;
+        }
+
+        /* while measuring: laid out but invisible */
+        body.paginating #sheets {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            visibility: hidden;
+        }
+
+        body.paginated table.page-wrap,
+        body.paginated .exam-foot,
+        body.paginated .exam-watermark {
+            display: none;
+        }
+
+        .sheet {
+            position: relative;
+            box-sizing: border-box;
+            width: 210mm;
+            height: 296mm;
+            overflow: hidden;
+            background: white;
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .sheet:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
+        .sheet-wm {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .sheet-wm img {
+            display: block;
+            width: 480px;
+            height: 348px;
+            filter: grayscale(1) brightness(0.55);
+            opacity: 0.07;
+        }
+
+        .sheet-body {
+            position: relative;
+            box-sizing: border-box;
+            height: calc(296mm - 76px);
+            padding: 48px 64px 0;
+        }
+
+        .sheet-foot {
+            position: absolute;
+            left: 64px;
+            right: 64px;
+            bottom: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-top: 8px;
+            border-top: 1px solid #9A9CA3;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #4A4D55;
+        }
+
+        body .content-description.printing {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #15171C;
+        }
+
+        body .content-description.printing p {
+            margin: 0 0 6px !important;
+        }
+
+        body .content-description.printing h2,
+        body .content-description.printing h3,
+        body .content-description.printing h4,
+        body .content-description.printing h5,
+        body .content-description.printing h6 {
+            margin: 18px 0 4px;
+            letter-spacing: normal;
+            padding: 0;
             border: 0;
-            border-top: 1px solid #999;
-            margin: 0 0 14px;
+            font-size: 17px;
+            line-height: 1.3;
+            font-weight: 700;
+            color: #15171C;
+            page-break-after: avoid;
         }
 
-        .content-description.printing h2,
-        .content-description.printing h3,
-        .content-description.printing h4 {
-            margin: 1.1em 0 0.4em;
-            font-weight: 800;
+        /* a paragraph that is only bold text, e.g. "Ví dụ 1": the small label above a sample */
+        body .content-description.printing p.exam-sublabel {
+            margin: 6px 0 6px !important;
+            font-size: 14px;
+            font-weight: 600;
             page-break-after: avoid;
+        }
+
+        body .content-description.printing,
+        body .content-description.printing :is(p, li, ul, ol, h2, h3, h4, h5, strong, b, em, i, th, td, a) {
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        }
+
+        body .content-description.printing :is(strong, b) {
+            font-weight: 600;
+        }
+
+        body .content-description.printing mjx-container {
+            font-size: 108% !important;
+        }
+
+        body .content-description.printing li::marker {
+            color: #15171C;
+            font-size: 1em;
+        }
+
+        body .content-description.printing > :first-child {
+            margin-top: 0;
+        }
+
+        body .content-description.printing ul,
+        body .content-description.printing ol {
+            margin: 0 0 6px;
+            padding-left: 22px;
+        }
+
+        body .content-description.printing li {
+            margin: 2px 0;
+        }
+
+        body .content-description.printing code {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 0.9em;
+            background: none;
+            border: 0;
+            padding: 0;
         }
 
         body .content-description table.exam-samples {
             width: 100%;
-            margin: 0.3em 0 1.1em;
-            border: 1px solid #333 !important;
+            margin: 0 0 6px;
+            border: 1px solid #15171C !important;
             border-radius: 0 !important;
             box-shadow: none !important;
             border-collapse: collapse !important;
@@ -182,21 +387,21 @@
 
         body .content-description table.exam-samples th,
         body .content-description table.exam-samples td {
-            border: 1px solid #333 !important;
+            border: 1px solid #15171C !important;
             border-radius: 0 !important;
-            padding: 6px 10px;
+            padding: 10px 14px;
             vertical-align: top;
             text-align: left;
             background: none;
         }
 
         body .content-description table.exam-samples th {
-            background: #eef0f6 !important;
-            color: #111;
+            padding: 6px 14px;
+            background: none !important;
+            color: #15171C;
             text-align: center;
-            font-weight: 800;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
+            font-size: 14px;
+            font-weight: 600;
         }
 
         body .content-description table.exam-samples pre {
@@ -206,43 +411,122 @@
             background: none;
             white-space: pre-wrap;
             word-break: break-all;
-            font-size: 13px;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 14px;
+            line-height: 1.6;
         }
     </style>
 </head>
 
 <body>
+{% set short_url = url.split('://')[-1] %}
+{% if short_url.endswith('/raw') %}{% set short_url = short_url[:-4] %}{% endif %}
+<div class="exam-watermark" aria-hidden="true"><img src="{{ urljoin(url, static('icons/logo-color.svg')) }}" alt=""></div>
+<div class="exam-foot">
+    <span>{{ short_url }}</span>
+    <span id="exam-page"></span>
+</div>
 <table class="page-wrap"><thead><tr><td></td></tr></thead><tbody><tr><td>
 <div class="exam-head">
-    <span class="exam-chip">{{ (SITE_NAME or 'CBNoj')[:2]|upper }}</span>
-    <span class="exam-brand">{{ SITE_NAME or 'CBNoj' }}<small>Chuyên Bắc Ninh Online Judge</small></span>
-</div>
-<h1 class="exam-title">{{ problem_name }}</h1>
-<div class="exam-limits">
-    <div class="problem-info-entry">
-        <b>{{ _('Time limit:') }}</b> {{ problem.time_limit }}s
-        {% for name, limit in problem.language_time_limit %}
-            <div class="lang-limit">
-                <span class="lang-name">{{ name }}</span>
-                <span>{{ limit }}s</span>
-            </div>
-        {% endfor %}
+    <div class="exam-brandbox">
+        <img class="exam-logo" src="{{ urljoin(url, static('icons/logo-color.svg')) }}" alt="{{ SITE_NAME or 'CBNoj' }}">
+        <span class="exam-brand">{{ SITE_NAME or 'CBNoj' }}<small>Chuyên Bắc Ninh Online Judge</small></span>
     </div>
-    <div class="problem-info-entry">
-        <b>{{ _('Memory limit:') }}</b> {{ problem.memory_limit|kbsimpleformat}}
-        {% for name, limit in problem.language_memory_limit %}
-            <div class="lang-limit">
-                <span class="lang-name">{{ name }}</span>
-                <span>{{ limit|kbsimpleformat }}</span>
-            </div>
-        {% endfor %}
+    <div class="exam-code"><small>Mã bài</small><code>{{ problem.code }}</code></div>
+</div>
+<div class="exam-titlebox">
+    <h1 class="exam-title">{% if problem_name[:1].isdigit() %}Bài {% endif %}{{ problem_name }}</h1>
+    <div class="exam-limits">
+        <div class="problem-info-entry">
+            <b>{{ _('Time limit:') }}</b> {{ ('%.1f' % problem.time_limit)|replace('.', ',') }} giây
+            {% for name, limit in problem.language_time_limit %}
+                <div class="lang-limit">
+                    <span class="lang-name">{{ name }}</span>
+                    <span>{{ limit }}s</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="problem-info-entry">
+            <b>{{ _('Memory limit:') }}</b> {{ '%g' % (problem.memory_limit / 1024) }} MB
+            {% for name, limit in problem.language_memory_limit %}
+                <div class="lang-limit">
+                    <span class="lang-name">{{ name }}</span>
+                    <span>{{ limit|kbsimpleformat }}</span>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 </div>
-<hr class="exam-rule">
-<div class="content-description printing">
+<div class="exam-body content-description printing">
     {{ description|markdown(problem.markdown_style, 'tex')|reference|absolutify(url)|str|safe }}
 </div>
 </td></tr></tbody><tfoot><tr><td></td></tr></tfoot></table>
+<div id="sheets"></div>
+<script type="text/javascript">
+    // The browser cannot number printed pages, so cut the statement into A4 sheets ourselves (header, then blocks
+    // that fit; headings stay with what follows; long lists are split) and write "Trang i / N" on each sheet.
+    // If anything goes wrong the plain flowing layout (table.page-wrap + fixed footer) is used instead.
+    function examSheets() {
+        document.body.classList.add('paginating');
+        var cell = document.querySelector('table.page-wrap > tbody > tr > td');
+        var bodyEl = cell.querySelector('.exam-body');
+        var holder = document.getElementById('sheets');
+        var logo = document.querySelector('.exam-watermark img').getAttribute('src');
+        var footText = document.querySelector('.exam-foot span').textContent;
+        var queue = [];
+        // work on copies so the flowing layout stays intact if this fails half way
+        Array.prototype.forEach.call(cell.children, function (el) { if (el !== bodyEl) queue.push(el.cloneNode(true)); });
+        var source = bodyEl;
+        while (source.children.length === 1 && source.children[0].tagName === 'DIV') source = source.children[0];
+        Array.prototype.forEach.call(source.children, function (el) { queue.push(el.cloneNode(true)); });
+
+        var sheets = [];
+        function newSheet() {
+            var sheet = document.createElement('div');
+            sheet.className = 'sheet';
+            sheet.innerHTML = '<div class="sheet-wm" aria-hidden="true"><img alt="" src="' + logo + '"></div>' +
+                '<div class="sheet-body content-description printing"></div>' +
+                '<div class="sheet-foot"><span></span><span class="sheet-no"></span></div>';
+            sheet.querySelector('.sheet-foot span').textContent = footText;
+            holder.appendChild(sheet);
+            sheets.push(sheet);
+            return sheet.querySelector('.sheet-body');
+        }
+        function over(box) { return box.scrollHeight > box.clientHeight + 1; }
+        function isTitle(el) { return /^H[2-6]$/.test(el.tagName) || el.classList.contains('exam-sublabel'); }
+        function isList(el) { return el.tagName === 'UL' || el.tagName === 'OL'; }
+
+        var cur = newSheet();
+        while (queue.length) {
+            var el = queue.shift();
+            cur.appendChild(el);
+            if (!over(cur)) continue;
+
+            if (isList(el) && el.children.length > 1) {
+                var rest = el.cloneNode(false);
+                while (over(cur) && el.children.length > 1) rest.insertBefore(el.lastElementChild, rest.firstChild);
+                if (!over(cur)) {
+                    cur = newSheet();
+                    queue.unshift(rest);
+                    continue;
+                }
+                while (rest.firstChild) el.appendChild(rest.firstChild);
+            }
+            if (cur.children.length > 1) {
+                var carry = [el];
+                cur.removeChild(el);
+                while (cur.children.length > 1 && isTitle(cur.lastElementChild)) carry.unshift(cur.removeChild(cur.lastElementChild));
+                cur = newSheet();
+                carry.forEach(function (c) { cur.appendChild(c); });
+            }
+        }
+        sheets.forEach(function (sheet, k) {
+            sheet.querySelector('.sheet-no').textContent = 'Trang ' + (k + 1) + ' / ' + sheets.length;
+        });
+        document.body.classList.remove('paginating');
+        document.body.classList.add('paginated');
+    }
+</script>
 <script type="text/javascript">
     // Put each "Input:" / "Output:" pair of examples side by side in a two-column table.
     (function () {
@@ -255,6 +539,12 @@
             return el.tagName === 'PRE' || (el.classList && el.classList.contains('highlight')) ||
                 (el.children.length === 1 && el.children[0].tagName === 'PRE');
         }
+        Array.prototype.slice.call(root.querySelectorAll('p')).forEach(function (p) {
+            var kids = p.children, text = p.textContent.trim();
+            if (kids.length === 1 && /^(STRONG|B)$/.test(kids[0].tagName) && kids[0].textContent.trim() === text) {
+                p.classList.add('exam-sublabel');
+            }
+        });
         var labels = Array.prototype.slice.call(root.querySelectorAll('p')).filter(function (el) { return IN.test(label(el)); });
         labels.forEach(function (inLabel) {
             var inBlock = inLabel.nextElementSibling, outLabel = inBlock && inBlock.nextElementSibling,
@@ -279,7 +569,20 @@
 <script type="text/javascript" src="{{ urljoin(url, static('mathjax_config.js')) }}"></script>
 <script type="text/javascript" src="{{ urljoin(url, static('vnoj/mathjax/3.2.0/es5/tex-chtml.min.js')) }}"></script>
 <script type="text/javascript">
-    MathJax.typesetPromise().then(function () {
+    // MathJax defines typesetPromise only once its startup (it loads the color extension) has finished.
+    (MathJax.startup && MathJax.startup.promise ? MathJax.startup.promise : Promise.resolve()).then(function () {
+        return MathJax.typesetPromise();
+    }).then(function () {
+        return document.fonts && document.fonts.ready ? document.fonts.ready : null;
+    }).then(function () {
+        try {
+            examSheets();
+        } catch (e) {
+            if (window.console) console.error('exam pagination failed', e);
+            var sheets = document.getElementById('sheets');
+            while (sheets.firstChild) sheets.removeChild(sheets.firstChild);
+            document.body.classList.remove('paginating', 'paginated');
+        }
         document.body.classList.add('math-loaded');
     });
 </script>
