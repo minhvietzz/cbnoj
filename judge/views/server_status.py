@@ -34,12 +34,28 @@ def _read_cpu_times():
     return idle, sum(fields)
 
 
+_cpu_state = {'idle': None, 'total': None, 'time': 0.0, 'percent': 0.0}
+CPU_MIN_WINDOW = 0.5  # seconds; sampled faster than this we reuse the last figure
+CPU_MAX_AGE = 10.0  # older than this the last sample says nothing about "now"
+
+
 def cpu_percent(interval=0.3):
-    idle1, total1 = _read_cpu_times()
-    time.sleep(interval)
-    idle2, total2 = _read_cpu_times()
-    total = total2 - total1
-    return round(100.0 * (1 - (idle2 - idle1) / total), 1) if total > 0 else 0.0
+    # Compare with the sample left by the previous call in this process, so a request does not
+    # have to sleep (it used to hold a uwsgi thread for `interval` seconds on every poll).
+    now = time.monotonic()
+    state = _cpu_state
+    idle, total = _read_cpu_times()
+    if state['idle'] is None or now - state['time'] > CPU_MAX_AGE:
+        time.sleep(interval)
+        idle2, total2 = _read_cpu_times()
+        d_total = total2 - total
+        percent = round(100.0 * (1 - (idle2 - idle) / d_total), 1) if d_total > 0 else 0.0
+        state.update(idle=idle2, total=total2, time=time.monotonic(), percent=percent)
+    elif now - state['time'] >= CPU_MIN_WINDOW:
+        d_total = total - state['total']
+        percent = round(100.0 * (1 - (idle - state['idle']) / d_total), 1) if d_total > 0 else state['percent']
+        state.update(idle=idle, total=total, time=now, percent=percent)
+    return state['percent']
 
 
 def meminfo():

@@ -14,7 +14,7 @@
 
 {% block body %}
     {% macro level(p) %}{{ 'lv-bad' if p >= 85 else ('lv-warn' if p >= 60 else 'lv-ok') }}{% endmacro %}
-    <div class="ss-live"><span class="ss-dot" id="ss-dot"></span> <span id="ss-updated">{{ _('Live updates') }}</span> · {{ _('refreshes every 4 seconds') }}</div>
+    <div class="ss-live"><span class="ss-dot" id="ss-dot"></span> <span id="ss-updated">{{ _('Live updates') }}</span> · {{ _('refreshes every second') }}</div>
 
     <div class="ss-gauges">
         <section class="ss-card">
@@ -90,7 +90,10 @@
                 $('[data-gauge=' + name + ']').css('--p', p).removeClass('lv-ok lv-warn lv-bad').addClass(level(p)).find('b').text(p + '%');
             }
             function esc(s) { return $('<div>').text(s).html(); }
+            var DELAY = 1000, timer = null, busy = false;
             function refresh() {
+                if (busy) return;
+                busy = true;
                 $.getJSON(url).done(function (d) {
                     gauge('cpu', d.cpu.percent); gauge('mem', d.memory.percent); gauge('disk', d.disk.percent);
                     $('#cpu-load').text(d.cpu.load.join(' · '));
@@ -102,7 +105,7 @@
                     var on = 0, rows = '';
                     d.judges.forEach(function (j) {
                         if (j.online) on++;
-                        rows += '<div class="pr-row"><span class="ss-light ' + (j.online ? 'on' : 'off') + '"></span><span class="pr-main"><span class="pr-line"><span class="pr-name">' + esc(j.name) + '</span></span></span><span class="lesson-sub">' + (j.online ? (j.ping != null ? j.ping + ' ms' : {{ _('Online')|htmltojs }}) : {{ _('Offline')|htmltojs }}) + '</span></div>';
+                        rows += '<div class="pr-row"><span class="ss-light ' + (j.online ? 'on' : 'off') + '"></span><span class="pr-main"><span class="pr-line"><span class="pr-name">' + esc(j.name) + '</span>' + (j.blocked ? '<span class="cbadge cbadge-private">' + {{ _('Disabled')|htmltojs }} + '</span>' : '') + '</span></span><span class="lesson-sub">' + (j.online ? (j.ping != null ? j.ping + ' ms' : {{ _('Online')|htmltojs }}) : {{ _('Offline')|htmltojs }}) + '</span></div>';
                     });
                     $('#ss-judges').html(rows); $('#ss-judges-online').text(on + ' / ' + d.judges.length);
                     var procs = '';
@@ -112,9 +115,15 @@
                     $('#ss-procs').html(procs);
                     $('#ss-dot').removeClass('stale');
                     $('#ss-updated').text(new Date().toLocaleTimeString());
-                }).fail(function () { $('#ss-dot').addClass('stale'); $('#ss-updated').text({{ _('Connection lost')|htmltojs }}); });
+                }).fail(function () { $('#ss-dot').addClass('stale'); $('#ss-updated').text({{ _('Connection lost')|htmltojs }}); }).always(function () { busy = false; });
             }
-            setInterval(refresh, 4000);
+            function loop() { refresh(); timer = setTimeout(loop, DELAY); }
+            function stop() { clearTimeout(timer); timer = null; }
+            // Do not poll while the tab is in the background; catch up at once when it comes back.
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) stop(); else if (timer === null) loop();
+            });
+            if (!document.hidden) timer = setTimeout(loop, DELAY);
         });
     </script>
 {% endblock %}

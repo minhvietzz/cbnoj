@@ -10475,8 +10475,8 @@ msgstr "Tài nguyên"
 msgid "Live updates"
 msgstr "Cập nhật trực tiếp"
 
-msgid "refreshes every 4 seconds"
-msgstr "tự làm mới mỗi 4 giây"
+msgid "refreshes every second"
+msgstr "tự làm mới mỗi giây"
 
 msgid "cores"
 msgstr "nhân"
