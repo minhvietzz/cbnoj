@@ -1,78 +1,77 @@
-"""Plain-language hints (in Vietnamese) for the most common compile errors, shown under the compiler output.
+"""Plain-language hints (English msgids; the Vietnamese texts live in locale/vi) for the most common compile
+errors, shown under the compiler output.
 
 The compiler message stays exactly as it is; the hints only help beginners read it. Every hint is a guess about
 the usual cause, so they are worded as suggestions.
 """
 import re
 
+from django.utils.translation import gettext
+
 __all__ = ['compile_hints']
 
 MAX_HINTS = 4
 
-# (regular expression on the normalised message, hint). Order matters: the first matches are shown first.
+# (regular expression on the normalised message, hint msgid). Order matters: the first matches are shown first.
 RULES = [
-    (r"(bits/stdc\+\+\.h|iostream|vector|string|algorithm|cmath)[\"']?: No such file or directory",
-     'Lỗi này thường do chọn nhầm ngôn ngữ: code C++ nhưng nộp bằng ngôn ngữ C. Hãy chọn C++17 (hoặc C++20) '
-     'ở ô ngôn ngữ khi nộp bài.'),
-    (r"undefined reference to [`']?main",
-     'Chương trình chưa có hàm main(), hoặc hàm main viết sai (phải là int main()).'),
-    (r"['\"]?(cin|cout|endl|cerr)['\"]? (was not declared|does not name a type)",
-     'Thiếu #include <iostream> hoặc thiếu dòng using namespace std; (hoặc phải viết std::cin, std::cout).'),
-    (r"['\"]?(string)['\"]? (was not declared|does not name a type)",
-     'Thiếu #include <string> hoặc using namespace std;.'),
-    (r"['\"]?(vector|map|set|queue|stack|deque|pair)['\"]? (was not declared|does not name a type)",
-     'Thiếu thư viện tương ứng (ví dụ #include <vector>, <map>, <set>...) hoặc using namespace std;.'),
-    (r"['\"]?(sort|swap|min|max|reverse|unique|lower_bound|upper_bound)['\"]? (was not declared|"
-     r"has not been declared)", 'Thiếu #include <algorithm> hoặc using namespace std;.'),  # noqa: Q000
-    (r"['\"]?(printf|scanf|puts|getchar|freopen)['\"]? (was not declared|has not been declared)",
-     'Thiếu #include <cstdio> (hoặc <stdio.h>).'),
-    (r"was not declared in this scope",  # noqa: Q000
-     'Một tên (biến hoặc hàm) được dùng khi chưa khai báo, hoặc viết sai tên. C/C++ phân biệt chữ hoa và chữ thường, '
-     'và biến chỉ dùng được trong phạm vi { } nơi nó được khai báo.'),
-    (r"expected [\"'‘]?;[\"'’]?|expected ['\"‘]?;['\"’]? before",
-     'Thiếu dấu ; ở cuối một câu lệnh. Hãy xem cả dòng ngay trước dòng báo lỗi.'),
-    (r"expected declaration before [\"'‘]?\}|expected [\"'‘]?\}[\"'’]? at end of input|expected [\"'‘]?\{",
-     'Số dấu ngoặc nhọn { } không khớp (thừa hoặc thiếu một dấu).'),
-    (r"expected [\"'‘]?\)[\"'’]?|expected primary-expression|expected [\"'‘]?\([\"'’]?",
-     'Thiếu hoặc thừa dấu ngoặc tròn ( ), hoặc viết sai một biểu thức.'),
-    (r"stray [\"'‘]?\\\d+|stray [\"'‘]?\\|extended character",
-     'Trong code có ký tự lạ, thường do chép từ Word, Zalo hoặc web (nháy cong “ ”, dấu cách đặc biệt). '
-     'Hãy gõ lại ký tự đó trực tiếp trong ô soạn thảo.'),
-    (r"no matching function for call|no match for [\"'‘]?operator|no match for call",
-     'Gọi hàm hoặc dùng toán tử với kiểu dữ liệu hay số lượng tham số không đúng.'),
-    (r"invalid conversion from|cannot convert",  # noqa: Q000
-     'Gán hoặc truyền giá trị sai kiểu dữ liệu (ví dụ gán chuỗi cho số nguyên).'),
-    (r"redefinition of|redeclaration of|conflicting declaration|has already been declared|duplicate (member|symbol)",  # noqa: E501,Q000
-     'Một tên bị khai báo hai lần trong cùng phạm vi.'),
-    (r"lvalue required as left operand of assignment",  # noqa: Q000
-     'Có thể bạn dùng một dấu = ở chỗ cần so sánh (phải viết ==), hoặc gán giá trị vào thứ không gán được.'),
-    (r"missing terminating [\"'] character",
-     'Thiếu dấu nháy đóng ở một chuỗi hoặc ký tự.'),
-    (r"invalid types .* for array subscript",  # noqa: Q000
-     'Dùng [ ] với thứ không phải mảng, hoặc chỉ số mảng không phải số nguyên.'),
-    (r"request for member .* which is of non-class type",  # noqa: Q000
-     'Dùng dấu chấm (.) với biến không phải struct/class (ví dụ một số nguyên).'),
-    (r"control reaches end of non-void function",  # noqa: Q000
-     'Hàm có kiểu trả về nhưng có đường chạy không return giá trị nào.'),
-    (r"[\"'‘]?main[\"'’]? must return [\"'‘]?int",
-     'Hàm main phải có kiểu trả về int.'),
-    (r"IndentationError|unexpected indent|expected an indented block",  # noqa: Q000
-     'Python: thụt lề sai. Các dòng cùng khối phải thụt lề bằng nhau (không trộn Tab và dấu cách).'),
-    (r"SyntaxError: (EOL while scanning|unterminated string)",  # noqa: Q000
-     'Python: thiếu dấu nháy đóng ở một chuỗi.'),
-    (r"SyntaxError: invalid syntax|SyntaxError: expected",  # noqa: Q000
-     'Python: sai cú pháp. Kiểm tra dấu hai chấm (:) sau if/for/while/def, dấu ngoặc và dấu nháy của dòng báo lỗi '
-     'và dòng ngay trước nó.'),
-    (r"is public, should be declared in a file named",  # noqa: Q000
-     'Java: lớp public phải đặt tên là Main (hoặc tên mà đề bài yêu cầu).'),
-    (r"cannot find symbol",  # noqa: Q000
-     'Java: dùng tên chưa khai báo, viết sai tên hoặc thiếu import.'),
-    (r"[\"'‘]?;[\"'’]? expected",
-     'Java: thiếu dấu ; ở cuối câu lệnh.'),
-    (r"Syntax error, [\"'‘]?;[\"'’]? expected|Fatal: Syntax error",
-     'Pascal: sai cú pháp, thường là thiếu dấu ; hoặc thiếu begin/end.'),
-    (r"Identifier not found",  # noqa: Q000
-     'Pascal: dùng tên chưa khai báo hoặc viết sai tên.'),
+    ('(bits/stdc\\+\\+\\.h|iostream|vector|string|algorithm|cmath)[\\"\']?: No such file or directory',
+     'This error is usually caused by picking the wrong language: C++ code submitted as C. Choose C++17 (or C++20) in the language box when submitting.'),  # noqa: E501
+    ("undefined reference to [`']?main",
+     'The program has no main() function, or main is written wrongly (it must be int main()).'),
+    ('[\'\\"]?(cin|cout|endl|cerr)[\'\\"]? (was not declared|does not name a type)',
+     'Missing #include <iostream> or the line using namespace std; (or write std::cin, std::cout).'),
+    ('[\'\\"]?(string)[\'\\"]? (was not declared|does not name a type)',
+     'Missing #include <string> or using namespace std;.'),
+    ('[\'\\"]?(vector|map|set|queue|stack|deque|pair)[\'\\"]? (was not declared|does not name a type)',
+     'Missing the matching header (for example #include <vector>, <map>, <set>...) or using namespace std;.'),
+    ('[\'\\"]?(sort|swap|min|max|reverse|unique|lower_bound|upper_bound)[\'\\"]? (was not declared|has not been declared)',  # noqa: E501
+     'Missing #include <algorithm> or using namespace std;.'),
+    ('[\'\\"]?(printf|scanf|puts|getchar|freopen)[\'\\"]? (was not declared|has not been declared)',
+     'Missing #include <cstdio> (or <stdio.h>).'),
+    ('was not declared in this scope',
+     'A name (variable or function) is used before it is declared, or is misspelled. C/C++ are case-sensitive, and a variable can only be used inside the { } scope where it is declared.'),  # noqa: E501
+    ('expected [\\"\'‘]?;[\\"\'’]?|expected [\'\\"‘]?;[\'\\"’]? before',
+     'A ; is missing at the end of a statement. Look at the line just before the reported line as well.'),
+    ('expected declaration before [\\"\'‘]?\\}|expected [\\"\'‘]?\\}[\\"\'’]? at end of input|expected [\\"\'‘]?\\{',
+     'The number of curly braces { } does not match (one too many or too few).'),
+    ('expected [\\"\'‘]?\\)[\\"\'’]?|expected primary-expression|expected [\\"\'‘]?\\([\\"\'’]?',
+     'A parenthesis ( ) is missing or extra, or an expression is written wrongly.'),
+    ('stray [\\"\'‘]?\\\\\\d+|stray [\\"\'‘]?\\\\|extended character',
+     'The code contains a strange character, usually copied from Word, Zalo or the web (curly quotes “ ”, special spaces). Retype that character directly in the editor.'),  # noqa: E501
+    ('no matching function for call|no match for [\\"\'‘]?operator|no match for call',
+     'A function is called or an operator is used with the wrong data type or number of arguments.'),
+    ('invalid conversion from|cannot convert',
+     'A value of the wrong data type is assigned or passed (for example assigning a string to an integer).'),
+    ('redefinition of|redeclaration of|conflicting declaration|has already been declared|duplicate (member|symbol)',
+     'A name is declared twice in the same scope.'),
+    ('lvalue required as left operand of assignment',
+     'You may have used a single = where a comparison is needed (write ==), or assigned to something that cannot be assigned to.'),  # noqa: E501
+    ('missing terminating [\\"\'] character',
+     'The closing quote of a string or character is missing.'),
+    ('invalid types .* for array subscript',
+     '[ ] is used on something that is not an array, or the array index is not an integer.'),
+    ('request for member .* which is of non-class type',
+     'The dot (.) is used on a variable that is not a struct/class (for example an integer).'),
+    ('control reaches end of non-void function',
+     'A function has a return type but some path does not return any value.'),
+    ('[\\"\'‘]?main[\\"\'’]? must return [\\"\'‘]?int',
+     'The main function must return int.'),
+    ('IndentationError|unexpected indent|expected an indented block',
+     'Python: wrong indentation. Lines in the same block must be indented equally (do not mix Tab and spaces).'),
+    ('SyntaxError: (EOL while scanning|unterminated string)',
+     'Python: the closing quote of a string is missing.'),
+    ('SyntaxError: invalid syntax|SyntaxError: expected',
+     'Python: syntax error. Check the colon (:) after if/for/while/def, and the brackets and quotes of the reported line and the line just before it.'),  # noqa: E501
+    ('is public, should be declared in a file named',
+     'Java: the public class must be named Main (or the name the problem asks for).'),
+    ('cannot find symbol',
+     'Java: a name is used before it is declared, misspelled, or an import is missing.'),
+    ('[\\"\'‘]?;[\\"\'’]? expected',
+     'Java: a ; is missing at the end of a statement.'),
+    ('Syntax error, [\\"\'‘]?;[\\"\'’]? expected|Fatal: Syntax error',
+     'Pascal: syntax error, usually a missing ; or missing begin/end.'),
+    ('Identifier not found',
+     'Pascal: a name is used before it is declared or is misspelled.'),
 ]
 QUOTES = str.maketrans({'\u2018': "'", '\u2019': "'", '\u201c': '"', '\u201d': '"'})
 COMPILED = [(re.compile(pattern, re.IGNORECASE), hint) for pattern, hint in RULES]
@@ -90,4 +89,4 @@ def compile_hints(message):
             hints.append(hint)
             if len(hints) == MAX_HINTS:
                 break
-    return hints
+    return [gettext(h) for h in hints]

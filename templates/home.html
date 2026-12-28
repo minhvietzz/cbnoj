@@ -21,6 +21,19 @@
 {% block body %}
 {% set authed = request.user.is_authenticated %}
 <div class="lh neo-flat">
+<style>
+    /* Dải chào mừng: bố cục cố định (tiêu đề | khối thống kê), khối thống kê luôn ở bên phải, không nhảy xuống dưới theo độ dài tên/ngôn ngữ */
+    body.cbn-ui .lh-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px 48px; }
+    body.cbn-ui .lh-band .lh-hello { max-width: none; }
+    body.cbn-ui .lh-band dl.lh-stats { display: grid; grid-template-columns: repeat(3, 160px); align-self: end; }
+    body.cbn-ui .lh-band dl.lh-stats > div { justify-content: flex-end; }
+    body.cbn-ui .lh-band .lh-hello h1 { min-height: 2.3em; }
+    @media (max-width: 1000px) {
+        body.cbn-ui .lh-band .lh-hello h1 { min-height: 0; }
+        body.cbn-ui .lh-band { grid-template-columns: minmax(0, 1fr); }
+        body.cbn-ui .lh-band dl.lh-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 520px; }
+    }
+</style>
     <header class="lh-band">
         {% if authed %}
             <div class="lh-hello">

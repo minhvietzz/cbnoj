@@ -387,39 +387,103 @@
 
                 e.preventDefault();
 
+                var form = this;
                 var $overlay = $('#upload-overlay').css('display', 'flex');
                 var $bar = $('#upload-bar');
                 var $status = $('#upload-status');
                 var $pct = $('#upload-pct');
+                var zip = $file_test[0].files && $file_test[0].files[0];
+                var formData = new FormData(form);
 
-                var xhr = new XMLHttpRequest();
-                xhr.open('POST', location.href);
-
-                xhr.upload.addEventListener('progress', function (ev) {
-                    if (!ev.lengthComputable) return;
-                    var pct = Math.round(ev.loaded / ev.total * 100);
+                function progress(done, total) {
+                    var pct = Math.min(100, Math.round(done / total * 100));
                     $bar.css('width', pct + '%');
                     $pct.text(pct + '%');
-                    if (pct === 100) $status.text({{ _('Processing...')|htmltojs }});
-                });
+                }
 
-                xhr.onload = function () {
-                    $('form').dirty('disable');
-                    if (xhr.responseURL && xhr.responseURL !== location.href) {
-                        window.location.href = xhr.responseURL;
-                    } else {
-                        document.open();
-                        document.write(xhr.responseText);
-                        document.close();
-                    }
-                };
-
-                xhr.onerror = function () {
+                function failed(message) {
                     $overlay.hide();
-                    alert({{ _('Upload failed. Please try again.')|htmltojs }});
-                };
+                    alert({{ _('Upload failed. Please try again.')|htmltojs }} + (message ? '\n' + message : ''));
+                }
 
-                xhr.send(new FormData(this));
+                function sendForm(data, showProgress) {
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('POST', location.href);
+
+                    xhr.upload.addEventListener('progress', function (ev) {
+                        if (!ev.lengthComputable) return;
+                        if (showProgress) progress(ev.loaded, ev.total);
+                        if (ev.loaded === ev.total) $status.text({{ _('Processing...')|htmltojs }});
+                    });
+
+                    xhr.onload = function () {
+                        $('form').dirty('disable');
+                        if (xhr.responseURL && xhr.responseURL !== location.href) {
+                            window.location.href = xhr.responseURL;
+                        } else {
+                            document.open();
+                            document.write(xhr.responseText);
+                            document.close();
+                        }
+                    };
+
+                    xhr.onerror = function () { failed(); };
+                    xhr.send(data);
+                }
+
+                // CBNoj: Cloudflare giới hạn 100 MB mỗi yêu cầu, nên file zip lớn được gửi theo từng mảnh.
+                var CHUNK = 20 * 1024 * 1024;
+                if (!zip || zip.size <= CHUNK) {
+                    sendForm(formData, true);
+                    return;
+                }
+
+                var uploadId = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) {
+                    return ('0' + x.toString(16)).slice(-2);
+                }).join('');
+                var csrf = $(form).find('input[name=csrfmiddlewaretoken]').val();
+
+                function sendChunk(offset, tries) {
+                    if (offset >= zip.size) {
+                        formData.delete('problem-data-zipfile');
+                        formData.append('chunked_zip_id', uploadId);
+                        formData.append('chunked_zip_size', zip.size);
+                        formData.append('chunked_zip_name', zip.name);
+                        sendForm(formData, false);
+                        return;
+                    }
+                    var piece = zip.slice(offset, offset + CHUNK);
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('POST', '{{ url('problem_data_chunk', problem.code) }}?id=' + uploadId +
+                        '&offset=' + offset + '&total=' + zip.size);
+                    xhr.setRequestHeader('X-CSRFToken', csrf);
+                    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+                    xhr.upload.addEventListener('progress', function (ev) {
+                        progress(offset + ev.loaded, zip.size);
+                    });
+
+                    function retry(message) {
+                        if (tries >= 4) return failed(message);
+                        setTimeout(function () { sendChunk(offset, tries + 1); }, 2000 * (tries + 1));
+                    }
+
+                    xhr.onload = function () {
+                        var reply = {};
+                        try { reply = JSON.parse(xhr.responseText); } catch (err) {}
+                        if (xhr.status === 200 || (xhr.status === 409 && reply.received > offset)) {
+                            progress(reply.received, zip.size);
+                            sendChunk(reply.received, 0);
+                        } else if (xhr.status >= 500 && xhr.status !== 507 || !xhr.status) {
+                            retry(reply.error);
+                        } else {
+                            failed(reply.error || ('HTTP ' + xhr.status));
+                        }
+                    };
+                    xhr.onerror = function () { retry(); };
+                    xhr.send(piece);
+                }
+
+                sendChunk(0, 0);
             });
 
             var $total = $('#id_cases-TOTAL_FORMS');
@@ -633,11 +697,11 @@
             $("#id_problem-data-zipfile").change((event) => {
                 let fileInput = event.target.files[0];
 
-                // 100 MB limit (Cloudflare's request body size limit)
-                if (fileInput && fileInput.size > 100 * 1024 * 1024) {
+                // Trên 20 MB được gửi theo mảnh; giới hạn chung 500 MB (CBN_CHUNK_UPLOAD_MAX_SIZE).
+                if (fileInput && fileInput.size > 500 * 1024 * 1024) {
                     alert({{ _('File too large!')|htmltojs }} + ' ' +
                         {{ _('Your file is')|htmltojs }} + ' ' + (fileInput.size / (1024 * 1024)).toFixed(2) + ' MB. ' +
-                        {{ _('Maximum allowed is 100 MB.')|htmltojs }});
+                        {{ _('Maximum allowed is 500 MB.')|htmltojs }});
                     event.target.value = "";
                     return;
                 }

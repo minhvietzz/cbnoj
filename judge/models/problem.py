@@ -372,7 +372,7 @@ class Problem(models.Model):
         if not user.is_authenticated:
             return False
 
-        if self.is_editable_by(user):
+        if self.is_editable_by(user) or user.has_perm('judge.view_all_testdata'):
             return True
 
         if self.testcase_visibility_mode == ProblemTestcaseAccess.OUT_CONTEST:
@@ -672,6 +672,7 @@ class Problem(models.Model):
             ('see_organization_problem', _('See organization-private problems')),
             ('import_polygon_package', _('Import Codeforces Polygon package')),
             ('edit_type_group_all_problem', _('Edit type and group for all problems')),
+            ('view_all_testdata', _('View test data of all problems (read-only)')),
         )
         indexes = [
             models.Index(fields=['is_public', 'is_organization_private', '-date']),
@@ -752,3 +753,23 @@ class Solution(models.Model):
         )
         verbose_name = _('solution')
         verbose_name_plural = _('solutions')
+
+
+class ProblemHint(models.Model):
+    """A step-by-step hint that opens for a user once they have failed the problem enough times."""
+    problem = models.ForeignKey(Problem, verbose_name=_('associated problem'), related_name='hints', on_delete=CASCADE)
+    order = models.PositiveSmallIntegerField(verbose_name=_('hint number'), default=1,
+                                             help_text=_('Hints are shown in this order, smallest first.'))
+    min_attempts = models.PositiveSmallIntegerField(
+        verbose_name=_('wrong submissions to unlock'), default=2,
+        help_text=_('The hint opens after the user has made this many wrong submissions to the problem '
+                    '(0 = always open). Users who solved the problem and problem editors see every hint.'))
+    content = models.TextField(verbose_name=_('hint content'), validators=[disallowed_characters_validator])
+
+    class Meta:
+        ordering = ('order', 'id')
+        verbose_name = _('hint')
+        verbose_name_plural = _('hints')
+
+    def __str__(self):
+        return _('Hint %(order)d for %(problem)s') % {'order': self.order, 'problem': self.problem.name}

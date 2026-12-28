@@ -1,6 +1,18 @@
 <script type="text/javascript" src="{{ ACE_URL }}/ace.js"></script>
 {{ form.media.js }}
+<script type="text/javascript">window.cbDraftUid = '{{ request.user.id or 0 }}';</script>
 {% compress js %}
+    <script type="text/javascript">
+        // CBNoj: cỡ chữ của editor (Alt + lăn chuột / Alt + +/-) lưu theo trình duyệt
+        window.cbEditorFontSize = function (def) {
+            try {
+                var v = parseInt(localStorage.getItem('cbnoj:editor-font-size'), 10);
+                if (v) return Math.max(9, Math.min(40, v));
+            } catch (e) {}
+            return def;
+        };
+        window.cbApplyEditorFont = function (editor, def) { editor.setFontSize(window.cbEditorFontSize(def)); };
+    </script>
     <script type="text/javascript">
         $(function () {
             function format(state) {
@@ -10,6 +22,16 @@
 
             window.previous_template = '';
 
+            // CBNoj: bản nháp tự lưu theo tài khoản + bài + ngôn ngữ (localStorage của trình duyệt)
+            var DRAFT_UID = window.cbDraftUid || '0';
+            var DRAFT_PATH = location.pathname.replace(/\/submit\/?$/, '').replace(/\/$/, '');
+            var baseTemplate = '';
+            var loadingCode = false;
+            function draftKey(lang) { return 'draft:' + DRAFT_UID + ':' + DRAFT_PATH + ':' + lang; }
+            function readDraft() {
+                try { return localStorage.getItem(draftKey($('#id_language').val())); } catch (e) { return null; }
+            }
+
             // code templates the user wrote in the profile; they win over the default template of the language
             var userTemplates = {};
             try { userTemplates = JSON.parse($('#user-templates').text() || '{}') || {}; } catch (e) { userTemplates = {}; }
@@ -18,23 +40,30 @@
                 var source = $('textarea#id_source');
                 if (source.val() == window.previous_template.replace(/\r/g, '') || source.val() == '') {
                     var lang_id = $('#id_language').val();
-                    var code = localStorage.getItem('submit:' + location.pathname + ':' + $('#id_language').val());
+                    var draft = readDraft();
+                    var code = draft != null ? draft : localStorage.getItem('submit:' + location.pathname + ':' + $('#id_language').val());
 
-                    function update_submit_area(code) {
+                    function update_submit_area(code, isTemplate) {
                         window.previous_template = code;
-                        source.val(code);
-                        window.ace_source.getSession().setValue(code);
+                        if (isTemplate) baseTemplate = code.replace(/\r/g, '');
+                        loadingCode = true;
+                        try {
+                            source.val(code);
+                            window.ace_source.getSession().setValue(code);
+                        } finally {
+                            loadingCode = false;
+                        }
                     }
 
                     if (code != null) {
-                        update_submit_area(code);
+                        update_submit_area(code, false);
                     } else if (userTemplates[lang_id]) {
-                        update_submit_area(userTemplates[lang_id]);
+                        update_submit_area(userTemplates[lang_id], true);
                     } else {
                         $.get('{{ url('language_template_ajax') }}', {
                             id: lang_id
                         }).done(function (template) {
-                            update_submit_area(template);
+                            update_submit_area(template, true);
                         });
                     }
                 }
@@ -97,13 +126,99 @@
                 update_language_template();
             });
 
-            $('#ace_source').on('ace_load', function (e, editor) {
+            // initEditor chạy dù ace_load bắn trước hay sau lúc trang đăng ký (cache nóng bắn sớm)
+            function initEditor(editor) {
+                if (editor.__cbInit) return;
+                editor.__cbInit = true;
+                // Widget Ace gắn Ctrl +/-/0 vào cỡ chữ editor, tranh với zoom trang của trình duyệt: gỡ ra
+                editor.commands.removeCommands(['increaseFontSize', 'decreaseFontSize', 'resetFontSize']);
+                // --- thông báo nhỏ ở góc editor ---
+                var toast = document.createElement('div');
+                toast.style.cssText = 'position:absolute;right:16px;top:8px;z-index:50;padding:3px 10px;border-radius:12px;' +
+                    'background:rgba(30,41,59,.88);color:#fff;font:12px/1.5 sans-serif;pointer-events:none;opacity:0;transition:opacity .25s';
+                editor.container.appendChild(toast);
+                var toastTimer = null;
+                function say(text, ms) {
+                    toast.textContent = text;
+                    toast.style.opacity = '1';
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(function () { toast.style.opacity = '0'; }, ms || 1200);
+                }
+
+                // --- tự lưu bản nháp ---
+                var saveTimer = null;
+                function saveDraft(announce) {
+                    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+                    var v = editor.getSession().getValue();
+                    var key = draftKey($('#id_language').val());
+                    try {
+                        if (v === '' || v.replace(/\r/g, '') === baseTemplate) localStorage.removeItem(key);
+                        else localStorage.setItem(key, v);
+                        if (announce) say({{ _('Draft saved')|tojson }});
+                    } catch (err) {
+                        if (announce) say({{ _('Could not save (browser blocks storage)')|tojson }}, 2500);
+                    }
+                }
+                editor.on('change', function () {
+                    if (loadingCode) return;
+                    if (saveTimer) clearTimeout(saveTimer);
+                    saveTimer = setTimeout(function () { saveDraft(false); }, 300);
+                });
+                $(window).on('pagehide', function () { if (saveTimer) saveDraft(false); });
+                document.addEventListener('visibilitychange', function () { if (saveTimer) saveDraft(false); });
+
+                // --- cỡ chữ: Alt + lăn chuột, Alt + (+/-); Ctrl là của zoom trang nên không dùng ---
+                function zoomFont(delta) {
+                    var cur = parseInt(editor.getFontSize(), 10) || 14;
+                    var next = Math.max(9, Math.min(40, cur + delta));
+                    if (next !== cur) {
+                        editor.setFontSize(next);
+                        try { localStorage.setItem('cbnoj:editor-font-size', String(next)); } catch (err) {}
+                    }
+                    say({{ _('Font size')|tojson }} + ' ' + next + 'px  (' + {{ _('Alt + mouse wheel or Alt + / Alt −')|tojson }} + ')', 1500);
+                }
+                var lastWheel = 0;
+                editor.container.addEventListener('wheel', function (ev) {
+                    if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    var now = Date.now();
+                    if (now - lastWheel < 60) return;
+                    lastWheel = now;
+                    var d = ev.deltaY || ev.deltaX;
+                    if (d) zoomFont(d < 0 ? 1 : -1);
+                }, {passive: false, capture: true});
+                // Chrome mới không còn bắn sự kiện 'mousewheel' cũ mà Ace 1.2.3 (CDN) nghe => lăn chuột không cuộn được code.
+                // Tự cuộn bằng sự kiện 'wheel' chuẩn; nếu trình duyệt vẫn bắn 'mousewheel' thì để Ace tự xử lý (tránh cuộn đôi).
+                var legacyWheel = false;
+                editor.container.addEventListener('mousewheel', function () { legacyWheel = true; }, true);
+                editor.container.addEventListener('wheel', function (ev) {
+                    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
+                    var r = editor.renderer, k = ev.deltaMode === 1 ? r.lineHeight : (ev.deltaMode === 2 ? r.$size.scrollerHeight : 1);
+                    var dx = ev.deltaX * k, dy = ev.deltaY * k;
+                    if (ev.shiftKey && !dx) { dx = dy; dy = 0; }
+                    if (!r.isScrollableBy(dx, dy)) return;           // hết cỡ thì để trang tự cuộn
+                    ev.preventDefault();
+                    setTimeout(function () { if (!legacyWheel) r.scrollBy(dx, dy); }, 0);
+                }, {passive: false});
+                editor.container.addEventListener('keydown', function (ev) {
+                    if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+                    var d = 0;
+                    if (ev.code === 'Equal' || ev.code === 'NumpadAdd' || ev.key === '+') d = 1;
+                    else if (ev.code === 'Minus' || ev.code === 'NumpadSubtract') d = -1;
+                    if (!d) return;
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    zoomFont(d);
+                }, true);
+
                 update_language_template();
                 editor.commands.addCommand({
                     name: 'save',
                     bindKey: {win: 'Ctrl-S', mac: 'Command-S'},
                     exec: function () {
                         localStorage.setItem('submit:' + location.pathname + ':' + $('#id_language').val(), editor.getSession().getValue());
+                        saveDraft(true);
                     }
                 });
                 editor.commands.addCommand({
@@ -113,8 +228,9 @@
                         $('#file_select').click();
                     }
                 });
-                editor.getSession().setUseWrapMode(true);
-                editor.setFontSize(14);
+                // Mỗi dòng code một dòng (không tự xuống dòng); dòng dài thì cuộn ngang
+                editor.getSession().setUseWrapMode(false);
+                window.cbApplyEditorFont(editor, 14);
                 editor.setPrintMarginColumn(100);
                 editor.focus();
 
@@ -131,11 +247,14 @@
                     $('#file_select').prop('files', e.originalEvent.dataTransfer.files);
                     handleFileSelect();
                 });
-            });
+            }
+            $('#ace_source').on('ace_load', function (e, editor) { initEditor(editor); });
 
-            $(window).resize(function () {
-                $('#ace_source').height(Math.max($(window).height() - 353, 100));
-            }).resize();
+            if (!document.getElementById('ws')) {   // bố cục workspace tự tính chiều cao editor (fit() trong problem-ws.html)
+                $(window).resize(function () {
+                    $('#ace_source').height(Math.max($(window).height() - 353, 100));
+                }).resize();
+            }
 
             $('#problem_submit').submit(function (event) {
                 if ($('#id_source').val().length > 65536) {
@@ -216,6 +335,8 @@
             $('#file_drag').on('dragover', fileDragHover);
             $('#file_drag').on('dragleave', fileDragHover);
             $('#file_drag').on('drop', fileDropHandler);
+
+            if (window.ace_source && typeof window.ace_source.getSession === 'function') initEditor(window.ace_source);
         });
 
         function handleFileSelect() {

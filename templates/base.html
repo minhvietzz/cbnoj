@@ -128,51 +128,90 @@
     {% endif %}
     {% if request.in_contest %}
         <script>$(function () {
-            count_down($("#contest-time-remaining"));
+            (function () {
+                var bar = document.getElementById('contest-info');
+                if (!bar) return;
+                var $bar = $(bar), $time = $('#contest-time-remaining'), minBtn = bar.querySelector('.cbi-min');
+                var POS_KEY = 'cbi_pos_v2', MIN_KEY = 'cbi_min';
+                if ($time.length) count_down($time); else bar.classList.add('cbi-notimer');
 
-            var selected = null,
-                x_pos = 0, y_pos = 0,
-                x_elem = 0, y_elem = 0;
-
-            $('#contest-info').mousedown(function () {
-                selected = $(this);
-                x_elem = x_pos - selected.offset().left;
-                y_elem = y_pos - (selected.offset().top - $(window).scrollTop());
-                return false;
-            });
-
-            if (localStorage.getItem("contest_timer_pos")) {
-                data = localStorage.getItem("contest_timer_pos").split(":");
-                $("#contest-info").css({
-                    left: data[0],
-                    top: data[1]
-                });
-            }
-
-            $("#contest-info").show();
-
-            $(document).mousemove(function (e) {
-                x_pos = e.screenX;
-                y_pos = e.screenY;
-                x_pos = Math.max(Math.min(x_pos, window.innerWidth), 0);
-                y_pos = Math.max(Math.min(y_pos, window.innerHeight), 0);
-
-                if (selected !== null) {
-                    left_px = (x_pos - x_elem) + 'px';
-                    top_px = (y_pos - y_elem) + 'px';
-
-                    localStorage.setItem("contest_timer_pos", left_px + ":" + top_px);
-
-                    selected.css({
-                        left: left_px,
-                        top: top_px
-                    });
+                // trạng thái theo thời gian còn lại: >1 giờ bình thường, <=1 giờ vàng, <=10 phút đỏ
+                var secs0 = parseInt($time.attr('data-secs'), 10), t0 = Date.now();
+                function paint() {
+                    if (!isFinite(secs0)) return;
+                    var left = secs0 - (Date.now() - t0) / 1000;
+                    bar.setAttribute('data-state', left <= 600 ? 'danger' : (left <= 3600 ? 'warn' : 'ok'));
                 }
-            });
+                paint();
+                setInterval(paint, 1000);
 
-            $(document).mouseup(function () {
-                selected = null;
-            })
+                function place(left, top) {
+                    var w = bar.offsetWidth, h = bar.offsetHeight;
+                    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+                    top = Math.max(8, Math.min(top, window.innerHeight - h - 8));
+                    bar.style.left = left + 'px'; bar.style.top = top + 'px'; bar.style.bottom = 'auto';
+                    return [left, top];
+                }
+                function keepInside() {
+                    if (bar.style.top) { var r = bar.getBoundingClientRect(); place(r.left, r.top); }
+                }
+                function setMin(m) {
+                    bar.classList.toggle('min', m);
+                    minBtn.setAttribute('aria-expanded', m ? 'false' : 'true');
+                    var label = minBtn.getAttribute(m ? 'data-expand' : 'data-minimize');
+                    minBtn.title = label; minBtn.setAttribute('aria-label', label);
+                    minBtn.firstElementChild.className = m ? 'fa fa-plus' : 'fa fa-minus';
+                    keepInside();
+                }
+                minBtn.addEventListener('click', function () {
+                    var m = !bar.classList.contains('min');
+                    setMin(m);
+                    try { localStorage.setItem(MIN_KEY, m ? '1' : '0'); } catch (e) {}
+                });
+                try { if (localStorage.getItem(MIN_KEY) === '1') setMin(true); } catch (e) {}
+
+                var saved = null;
+                try { saved = (localStorage.getItem(POS_KEY) || '').split(':'); } catch (e) {}
+                $bar.show();
+                if (saved && saved.length === 2 && isFinite(parseFloat(saved[0])) && isFinite(parseFloat(saved[1])))
+                    place(parseFloat(saved[0]), parseFloat(saved[1]));
+                window.addEventListener('resize', keepInside);
+
+                // kéo thả bằng pointer (chuột + cảm ứng), tọa độ theo cửa sổ trình duyệt;
+                // kéo từ bất kỳ chỗ nào (kể cả tên contest), chỉ nhấp không di chuyển thì mở liên kết như thường
+                var drag = null, justDragged = false;
+                Array.prototype.forEach.call(bar.querySelectorAll('a'), function (a) { a.setAttribute('draggable', 'false'); });
+                bar.addEventListener('pointerdown', function (e) {
+                    if (e.button > 0 || e.target.closest('button')) return;
+                    var r = bar.getBoundingClientRect();
+                    drag = {x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, active: false, id: e.pointerId};
+                });
+                // pointermove/up nghe ở document để kéo nhanh ra khỏi thẻ vẫn không mất
+                document.addEventListener('pointermove', function (e) {
+                    if (!drag) return;
+                    if (e.buttons === 0) { endDrag(); return; }   // đã nhả chuột ở ngoài cửa sổ / mất focus
+                    if (!drag.active) {
+                        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 5) return;
+                        drag.active = true;
+                        bar.classList.add('dragging');
+                    }
+                    place(e.clientX - drag.dx, e.clientY - drag.dy);
+                });
+                function endDrag() {
+                    if (!drag) return;
+                    if (drag.active) {
+                        var r = bar.getBoundingClientRect();
+                        try { localStorage.setItem(POS_KEY, Math.round(r.left) + ':' + Math.round(r.top)); } catch (e) {}
+                        justDragged = true;
+                        setTimeout(function () { justDragged = false; }, 0);
+                    }
+                    drag = null;
+                    bar.classList.remove('dragging');
+                }
+                document.addEventListener('pointerup', endDrag);
+                document.addEventListener('pointercancel', endDrag);
+                bar.addEventListener('click', function (e) { if (justDragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+            })();
 
             {# Virtual = 0 is live participation, virtual = -1 is spectating #}
             {% if EVENT_LAST_MSG and request.participation.contest.push_announcements and request.participation.virtual <= 0 %}
@@ -288,7 +327,7 @@
                                     <li class="nm-head">{{ _('My organizations') }}</li>
                                     {% for o in nm_orgs %}
                                         <li><a class="nm-item" href="{{ o.org.get_absolute_url() }}">
-                                            <span class="nm-ico nm-ico-navy" aria-hidden="true">{{ o.initials }}</span>
+                                            <img class="nm-ico" src="{{ o.org.logo_override_image|camo if o.org.logo_override_image else static('icons/logo-color.svg') }}" alt="" width="34" height="34" style="flex:none;box-sizing:border-box;padding:3px;background:#fff;border-radius:6px;object-fit:contain">
                                             <span class="nm-txt"><b>{{ o.org.name }}</b><span>{{ _('Administrator') if o.is_admin else _('Member') }}</span></span>
                                         </a></li>
                                     {% endfor %}
@@ -330,43 +369,34 @@
         </ul>
 
         <span id="user-links">
-            {% if CBN_UI %}
-                <a id="cbn-search" href="{{ url('problem_list') }}" title="{{ _('Search problems') }}" aria-label="{{ _('Search problems') }}">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
-                </a>
-            {% endif %}
-            {% if request.user.is_authenticated %}
-                <a id="report-issue" href=
-                    {% if request.resolver_match.view_name == "problem_detail" and problem %}
-                        "{{ url('new_problem_ticket', problem.code) }}"
-                    {% else %}
-                        "/tickets/new?issue_url={{ request.get_full_path()|urlencode }}"
+            <div id="nav-tools">
+                <button type="button" id="nav-tools-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="nav-tools-menu" title="{{ _('Settings') }}" aria-label="{{ _('Settings') }}"><i class="fa fa-gear" aria-hidden="true"></i></button>
+                <div id="nav-tools-menu" role="menu" aria-label="{{ _('Settings') }}" hidden>
+                    <a role="menuitem" href="{{ url('problem_list') }}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span>{{ _('Search problems') }}</span></a>
+                    {% if request.user.is_authenticated %}
+                        <a role="menuitem" href=
+                            {% if request.resolver_match.view_name == "problem_detail" and problem %}
+                                "{{ url('new_problem_ticket', problem.code) }}"
+                            {% else %}
+                                "/tickets/new?issue_url={{ request.get_full_path()|urlencode }}"
+                            {% endif %}
+                        ><i class="fa fa-exclamation-triangle" aria-hidden="true"></i><span>{{ _('Report an issue') }}</span></a>
                     {% endif %}
-                >
-                    <i class="fa fa-exclamation-triangle"></i>
-                    <span class="hide-on-small">{{ _('Report an issue') }}</span>
-                </a>
-            {% endif %}
-            {% if request.user.is_superuser %}
-                <a href="{{ url('misc_config') }}" style="margin-right: 5px;">
-                    <span title="{{ _('Site settings') }}">
-                        <i class="fa fa-gear" style="color: rgb(200,200,200) ; font-size: 1.15em"></i>
-                    </span>
-                </a>
-            {% endif %}
-            <a id="theme-toggle" href="#" onclick="toggle_theme(); return false;" title="{{ _('Toggle dark mode') }}">
-                <img class="theme-icon-dark" src="{{ static('icons/dark.svg') }}" alt="{{ _('Dark') }}" height="20" width="20">
-                <img class="theme-icon-light" src="{{ static('icons/light.svg') }}" alt="{{ _('Light') }}" height="20" width="20">
-            </a>
-            {% if LANGUAGE_CODE == 'vi' %}
-                <a id="flag_en" href="#" onclick="submmit_language('en'); return false;" title="English" style="margin-right: 5px; margin-top: 4px;">
-                    <img src="{{ static('icons/gb_flag.svg') }}" alt="EN" height="24">{% if CBN_UI %}<span class="cbn-lang">VI</span>{% endif %}
-                </a>
-            {% else %}
-                <a id="flag_vi" href="#" onclick="submmit_language('vi'); return false;" title="Tiếng Việt" style="margin-right: 5px; margin-top: 4px;">
-                    <img src="{{ static('icons/vi_flag.svg') }}" alt="VI" height="24">{% if CBN_UI %}<span class="cbn-lang">EN</span>{% endif %}
-                </a>
-            {% endif %}
+                    {% if request.user.is_superuser %}
+                        <a role="menuitem" href="{{ url('misc_config') }}"><i class="fa fa-sliders" aria-hidden="true"></i><span>{{ _('Site settings') }}</span></a>
+                    {% endif %}
+                    <div class="nt-sep" role="separator"></div>
+                    <button type="button" role="menuitem" class="nt-theme" onclick="toggle_theme(); return false;">
+                        <img class="nt-ico-dark" src="{{ static('icons/dark.svg') }}" alt="" height="16" width="16">
+                        <img class="nt-ico-light" src="{{ static('icons/light.svg') }}" alt="" height="16" width="16">
+                        <span>{{ _('Toggle dark mode') }}</span>
+                    </button>
+                    <div class="nt-sep" role="separator"></div>
+                    <div class="nt-head" role="presentation">{{ _('Language') }}</div>
+                    <button type="button" role="menuitemradio" aria-checked="{{ 'true' if LANGUAGE_CODE == 'vi' else 'false' }}" onclick="submmit_language('vi'); return false;"><img src="{{ static('icons/vi_flag.svg') }}" alt="" height="14"><span>Tiếng Việt</span><i class="fa fa-check nt-check" aria-hidden="true"></i></button>
+                    <button type="button" role="menuitemradio" aria-checked="{{ 'true' if LANGUAGE_CODE != 'vi' else 'false' }}" onclick="submmit_language('en'); return false;"><img src="{{ static('icons/gb_flag.svg') }}" alt="" height="14"><span>English</span><i class="fa fa-check nt-check" aria-hidden="true"></i></button>
+                </div>
+            </div>
             <span class="nav-divider"></span>
             {% if request.user.is_authenticated %}
                 <ul id="notification-nav">
@@ -429,26 +459,141 @@
     </div>
     <div id="nav-shadow"></div>
 </nav>
+<style>
+    html body.cbn-ui nav#navigation #user-links #nav-tools { position: relative; display: inline-flex; margin: 0; }
+    html body.cbn-ui nav#navigation #user-links #nav-tools-btn {
+        appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+        width: 36px; height: 36px; margin: 0; padding: 0; border: 1px solid var(--c-navy-line, rgba(255, 255, 255, .22)); border-radius: 6px;
+        background: transparent; color: var(--c-navy-text, #dfe4ff); font-size: 16px; line-height: 1; cursor: pointer;
+    }
+    html body.cbn-ui nav#navigation #user-links #nav-tools-btn:hover, html body.cbn-ui nav#navigation #user-links #nav-tools-btn[aria-expanded="true"],
+    html body.cbn-ui nav#navigation #user-links #nav-tools-btn:focus-visible { background: rgba(255, 255, 255, .1); color: #fff; outline: none; }
+    html body.cbn-ui nav#navigation #user-links #nav-tools-menu {
+        position: absolute; right: 0; top: calc(100% + 10px); z-index: 600; box-sizing: border-box; width: 250px; padding: 6px;
+        border: 1px solid var(--c-navy-line, rgba(255, 255, 255, .22)); border-radius: 10px; background: var(--c-navy, #0f1a44);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, .45); text-align: left;
+    }
+    html body.cbn-ui nav#navigation #user-links #nav-tools-menu[hidden] { display: none; }
+    html body.cbn-ui nav#navigation #user-links #nav-tools-menu > a, html body.cbn-ui nav#navigation #user-links #nav-tools-menu > a:link, html body.cbn-ui nav#navigation #user-links #nav-tools-menu > a:visited,
+    html body.cbn-ui nav#navigation #user-links #nav-tools-menu > button {
+        appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: auto; margin: 0; padding: 9px 10px;
+        border: 0; border-radius: 7px; background: transparent !important; color: var(--c-navy-text, #dfe4ff) !important; font: 600 13.5px/1.3 'Be Vietnam Pro', system-ui, sans-serif;
+        text-align: left; text-decoration: none; cursor: pointer;
+    }
+    html body.cbn-ui nav#navigation #user-links #nav-tools-menu > a:hover, html body.cbn-ui nav#navigation #user-links #nav-tools-menu > button:hover,
+    html body.cbn-ui nav#navigation #user-links #nav-tools-menu > a:focus-visible, html body.cbn-ui nav#navigation #user-links #nav-tools-menu > button:focus-visible { background: rgba(255, 255, 255, .1) !important; color: #fff !important; outline: none; }
+    #nav-tools-menu > a > svg, #nav-tools-menu > a > .fa, #nav-tools-menu > button > img { flex: 0 0 18px; width: 18px; text-align: center; font-size: 14px; }
+    #nav-tools-menu > a > .fa-exclamation-triangle { color: #ffd54a !important; }
+    #nav-tools-menu .nt-theme img { filter: invert(85%); }
+    #nav-tools-menu .nt-theme .nt-ico-light { display: none; }
+    body[data-theme="dark"] #nav-tools-menu .nt-theme .nt-ico-dark { display: none; }
+    body[data-theme="dark"] #nav-tools-menu .nt-theme .nt-ico-light { display: inline-block; }
+    @media (prefers-color-scheme: dark) {
+        body:not([data-theme="light"]):not([data-theme="dark"]) #nav-tools-menu .nt-theme .nt-ico-dark { display: none; }
+        body:not([data-theme="light"]):not([data-theme="dark"]) #nav-tools-menu .nt-theme .nt-ico-light { display: inline-block; }
+    }
+    #nav-tools-menu .nt-sep { height: 1px; margin: 5px 4px; background: var(--c-navy-line, rgba(255, 255, 255, .18)); }
+    #nav-tools-menu .nt-head { padding: 6px 10px 2px; font: 800 11px/1.2 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+    #nav-tools-menu > button > span { flex: 1 1 auto; }
+    #nav-tools-menu .nt-check { display: none; color: #ffd54a; font-size: 13px; }
+    #nav-tools-menu > button[aria-checked="true"] .nt-check { display: inline-block; }
+    @media print { #nav-tools { display: none; } }
+    /* Bảng thông báo: màu cố định theo thanh điều hướng (navy), không đổi theo giao diện sáng/tối */
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel {
+        width: 340px; max-width: calc(100vw - 24px); min-width: 0; padding: 0 !important; overflow-x: hidden; box-sizing: border-box;
+        background: #0f1a44 !important; color: #dfe4ff !important; border: 1px solid rgba(255, 255, 255, .2) !important; border-radius: 10px !important;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, .45) !important;
+    }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li { background: transparent !important; color: inherit; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a,
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a:link,
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a:visited { background: transparent !important; color: #dfe4ff !important; font-family: inherit; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a:hover { background: rgba(255, 255, 255, .08) !important; color: #fff !important; text-decoration: none; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-panel-header { padding: 11px 16px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-panel-title { color: #fff !important; font-size: 14px; font-weight: 700; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a.notification-mark-all,
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a.notification-mark-all:link,
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a.notification-mark-all:visited { width: auto; padding: 0 !important; color: #ffd54a !important; font-size: 12px; font-weight: 700; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel li a.notification-mark-all:hover { background: transparent !important; text-decoration: underline; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-item { padding: 10px 16px !important; border-bottom: 1px solid rgba(255, 255, 255, .1) !important; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-item.unread { border-left: 4px solid #ffd54a !important; background: rgba(255, 213, 74, .08) !important; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-item-title { color: #fff; font-size: 13.5px; font-weight: 700; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-item-body { color: #b9c0e6; font-size: 13px; font-weight: 500; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-item-time { color: #8d96c4; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-empty { padding: 22px 16px; color: #aab2d8; font-size: 13px; font-weight: 500; text-align: center; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-panel-footer { border-top: 1px solid rgba(255, 255, 255, .16); text-align: center; }
+    html body.cbn-ui nav#navigation #user-links ul.notification-panel .notification-panel-footer a { padding: 11px 16px !important; color: #ffd54a !important; font-size: 13px; font-weight: 700; text-align: center; }
+</style>
+<script>
+    (function () {
+        var btn = document.getElementById('nav-tools-btn'), menu = document.getElementById('nav-tools-menu');
+        if (!btn || !menu) return;
+        function items() { return Array.prototype.slice.call(menu.querySelectorAll('[role^="menuitem"]')); }
+        function open(focusFirst) {
+            menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+            if (focusFirst) { var it = items()[0]; if (it) it.focus(); }
+        }
+        function close(refocus) {
+            menu.hidden = true; btn.setAttribute('aria-expanded', 'false');
+            if (refocus) btn.focus();
+        }
+        btn.addEventListener('click', function () { menu.hidden ? open(false) : close(false); });
+        btn.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); open(true); }
+        });
+        menu.addEventListener('keydown', function (e) {
+            var list = items(), i = list.indexOf(document.activeElement);
+            if (e.key === 'Escape') { e.preventDefault(); close(true); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+            else if (e.key === 'Tab') close(false);
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) close(true); });
+        document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(false); });
+    })();
+</script>
 {% if request.in_contest %}
     {% set current_contest = request.participation.contest %}
-    <div id="contest-info">
-        <a href="{{ url('contest_view', current_contest.key) }}">
-            {{ current_contest.name }} -
-            {% if request.participation.spectate %}
-                {{ _('spectating') }}
-            {% elif request.participation.end_time %}
-                <div id="contest-time-remaining" data-secs="{{ request.participation.time_remaining|seconds }}">
-                    {{ request.participation.time_remaining|timedelta("localized") }}
-                </div>
+    <style>
+        html body #contest-info.cbi {
+            position: fixed; z-index: 100000; left: 16px; bottom: 16px; top: auto; right: auto; display: none;
+            box-sizing: border-box; width: max-content; min-width: 150px; max-width: min(250px, calc(100vw - 24px)); margin: 0; padding: 6px 6px 6px 11px;
+            border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; background: rgba(16, 24, 59, .97); color: #fff;
+            font: 600 12px/1.3 'Be Vietnam Pro', 'Nunito', system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+            cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+        }
+        #contest-info.cbi.dragging { cursor: grabbing; }
+        #contest-info.cbi a.cbi-name { display: block; height: auto; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .7); text-decoration: none; cursor: pointer; }
+        #contest-info.cbi a.cbi-name:hover { color: #fff; text-decoration: underline; }
+        #contest-info.cbi .cbi-row { display: flex; align-items: center; gap: 4px; margin: 1px 0 0; }
+        #contest-info.cbi .cbi-time { flex: 1 1 auto; display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; font: 700 15px/1.2 'JetBrains Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; color: #ffd54a; white-space: nowrap; }
+        #contest-info.cbi .cbi-time .fa { font-size: 13px; }
+        #contest-info.cbi .cbi-time #contest-time-remaining { display: inline; font: inherit; color: inherit; }
+        #contest-info.cbi[data-state="warn"] .cbi-time { color: #ff9f43; }
+        #contest-info.cbi[data-state="danger"] .cbi-time { color: #ff6b6b; animation: cbi-blink 1.4s ease-in-out infinite; }
+        #contest-info.cbi a.cbi-rank, #contest-info.cbi .cbi-min { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: rgba(255, 255, 255, .8); font-size: 12px; line-height: 1; text-decoration: none; cursor: pointer; }
+        #contest-info.cbi a.cbi-rank:hover, #contest-info.cbi .cbi-min:hover, #contest-info.cbi a.cbi-rank:focus-visible, #contest-info.cbi .cbi-min:focus-visible { background: rgba(255, 255, 255, .16); color: #fff; outline: none; }
+        #contest-info.cbi.min { min-width: 0; }
+        #contest-info.cbi.min .cbi-name, #contest-info.cbi.min .cbi-rank { display: none; }
+        #contest-info.cbi.min .cbi-row { margin: 0; }
+        @keyframes cbi-blink { 50% { opacity: .6; } }
+        @media (prefers-reduced-motion: reduce) { #contest-info.cbi[data-state="danger"] .cbi-time { animation: none; } }
+        @media print { #contest-info.cbi { display: none !important; } }
+    </style>
+    <div id="contest-info" class="cbi" data-state="ok" role="region" aria-label="{{ current_contest.name }}">
+        <a class="cbi-name" href="{{ url('contest_view', current_contest.key) }}" title="{{ current_contest.name }}">{{ current_contest.name }}</a>
+        <div class="cbi-row">
+            {% if not request.participation.spectate and request.participation.end_time %}
+                <span class="cbi-time"><i class="fa fa-clock-o" aria-hidden="true"></i><span id="contest-time-remaining" data-secs="{{ request.participation.time_remaining|seconds }}">{{ request.participation.time_remaining|timedelta("localized") }}</span></span>
             {% else %}
-                {{ _('virtual') }}
+                <span class="cbi-time" style="font-size:12px;color:rgba(255,255,255,.85)">{% if request.participation.spectate %}{{ _('Spectating') }}{% else %}{{ _('Virtual contest') }}{% endif %}</span>
             {% endif %}
-        </a>
-        {% if current_contest.can_see_own_scoreboard(request.user) %}
-            <a href="{{ url('contest_ranking', current_contest.key) }}" style="text-align: center; font-size: 0.7em; color: #DCD427;">
-                {{ _('Go to Rankings') }}
-            </a>
-        {% endif %}
+            {% if current_contest.can_see_own_scoreboard(request.user) %}
+                <a class="cbi-rank" href="{{ url('contest_ranking', current_contest.key) }}" title="{{ _('Go to Rankings') }}" aria-label="{{ _('Go to Rankings') }}"><i class="fa fa-trophy" aria-hidden="true"></i></a>
+            {% endif %}
+            <button type="button" class="cbi-min" aria-expanded="true" title="{{ _('Minimize') }}" aria-label="{{ _('Minimize') }}"
+                    data-minimize="{{ _('Minimize') }}" data-expand="{{ _('Expand') }}"><i class="fa fa-minus" aria-hidden="true"></i></button>
+        </div>
     </div>
 {% endif %}
 <div id="page-container">

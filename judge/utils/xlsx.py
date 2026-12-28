@@ -4,6 +4,10 @@ import re
 import zipfile
 from xml.sax.saxutils import escape
 
+MAX_XML_BYTES = 20 * 1024 * 1024   # unpacked size of one XML part we are willing to parse
+MAX_COLUMNS = 256
+MAX_ROWS = 20000
+
 CONTENT_TYPES = (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -108,17 +112,29 @@ def read_rows(data):
     """
     import xml.etree.ElementTree as ET
     ns = {'m': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+
+    def member(zf, name):
+        # A tiny upload must not be able to expand into hundreds of MB (zip bomb) or into billions of characters
+        # through XML entities ("billion laughs"): cap the unpacked size and refuse any DTD.
+        if zf.getinfo(name).file_size > MAX_XML_BYTES:
+            raise ValueError('workbook part is too large')
+        raw = zf.read(name)
+        head = raw[:4096].lower()
+        if b'<!doctype' in head or b'<!entity' in head or b'<!doctype' in raw.lower():
+            raise ValueError('workbook contains a DTD')
+        return raw
+
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
         names = zf.namelist()
         shared = []
         if 'xl/sharedStrings.xml' in names:
-            for si in ET.fromstring(zf.read('xl/sharedStrings.xml')).findall('m:si', ns):
+            for si in ET.fromstring(member(zf, 'xl/sharedStrings.xml')).findall('m:si', ns):
                 shared.append(''.join(t.text or '' for t in si.iter('{%s}t' % ns['m'])))
         sheets = sorted(n for n in names if re.match(r'xl/worksheets/sheet\d+\.xml$', n))
         if not sheets:
             raise ValueError('no sheet')
-        root = ET.fromstring(zf.read(sheets[0]))
+        root = ET.fromstring(member(zf, sheets[0]))
     except (zipfile.BadZipFile, ET.ParseError, KeyError) as e:
         raise ValueError(str(e))
 
@@ -146,7 +162,12 @@ def read_rows(data):
                     text = shared[int(text)]
                 elif kind != 's' and text.endswith('.0'):
                     text = text[:-2]
-            cells[column(ref)] = text.strip()
+            col = column(ref)
+            if col >= MAX_COLUMNS:
+                continue   # a cell like ZZZZZZ1 would otherwise allocate a row of millions of blanks
+            cells[col] = text.strip()
         if cells:
             rows.append([cells.get(i, '') for i in range(max(cells) + 1)])
+            if len(rows) > MAX_ROWS:
+                raise ValueError('too many rows')
     return rows

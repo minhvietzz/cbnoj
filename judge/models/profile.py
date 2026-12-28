@@ -263,8 +263,9 @@ class Profile(models.Model):
     template_c = models.TextField(verbose_name=_('C template'), blank=True, max_length=20000)
     template_py = models.TextField(verbose_name=_('Python template'), blank=True, max_length=20000)
     template_pas = models.TextField(verbose_name=_('Pascal template'), blank=True, max_length=20000)
-    problem_ui = models.CharField(max_length=3, verbose_name=_('problem page layout'), default='old',
-                                  choices=(('old', _('Old layout')), ('new', _('New layout (editor and try-run)'))))
+    problem_ui = models.CharField(max_length=3, verbose_name=_('problem page layout'), default='new',
+                                  choices=(('old', _('Classic (VNOJ)')),
+                                           ('new', _('Workspace (editor + try-run)'))))
     last_access = models.DateTimeField(verbose_name=_('last access time'), default=now)
     ip = models.GenericIPAddressField(verbose_name=_('last IP'), blank=True, null=True)
     ip_auth = models.GenericIPAddressField(verbose_name=_('IP-based authentication'),

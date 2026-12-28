@@ -1,0 +1,210 @@
+// Hiệu ứng chuyển cảnh (nút bấm, menu, lúc đang tải, logo biến hình). Phần JS ở cuối resources/common.js.
+// Logo biến hình: icons/logo-morph*.svg (sinh bằng claude-tools/anim/make_morph.py).
+
+@keyframes cbn-fade-in { from { opacity: .25; } }
+@keyframes cbn-pop-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes cbn-spin { to { transform: rotate(360deg); } }
+@keyframes cbn-bar { 0% { width: 0; } 30% { width: 55%; } 70% { width: 80%; } 100% { width: 94%; } }
+
+// ---- nút bấm: đổi màu mượt, nhấn thì lún nhẹ ----
+body.cbn-ui button, body.cbn-ui input[type=submit], body.cbn-ui input[type=button], body.cbn-ui .button,
+body.cbn-ui .og-btn, body.cbn-ui .ws-btn, body.cbn-ui .nm-item {
+    transition: transform .12s ease, background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, filter .18s ease, opacity .18s ease;
+}
+
+body.cbn-ui button:not(:disabled):active, body.cbn-ui input[type=submit]:not(:disabled):active,
+body.cbn-ui input[type=button]:not(:disabled):active, body.cbn-ui .button:not(.disabled):active,
+body.cbn-ui a.og-btn:active {
+    transform: scale(.96);
+}
+
+// ---- thẻ bấm được: nhấc nhẹ khi rê chuột ----
+body.cbn-ui a.og-tile, body.cbn-ui a.cx-tile, body.cbn-ui .cl-card, body.cbn-ui .course-card {
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+body.cbn-ui a.og-tile:hover, body.cbn-ui a.cx-tile:hover, body.cbn-ui .cl-card:hover, body.cbn-ui .course-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(16, 24, 72, .12);
+}
+
+// ---- trang và menu hiện ra mượt (chỉ opacity cho nội dung, để không làm lệch khối position: fixed) ----
+body.cbn-ui #content { animation: cbn-fade-in .28s ease-out backwards; }
+
+body.cbn-ui nav#navigation ul#nav-list li > ul,
+body.cbn-ui #nav-tools-menu:not([hidden]),
+body.cbn-ui nav#navigation #user-links ul.notification-panel {
+    animation: cbn-pop-in .16s ease-out backwards;
+}
+
+// ---- thanh tiến trình + logo biến hình khi chuyển trang / gửi biểu mẫu ----
+#cbn-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100000;
+    height: 3px;
+    background: #f2b705;
+    box-shadow: 0 0 8px rgba(242, 183, 5, .7);
+    pointer-events: none;
+    animation: cbn-bar 8s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+#cbn-loader {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 100000;
+    margin: -46px 0 0 -58px;
+    padding: 17px 20px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(10, 16, 60, .28);
+    pointer-events: none;
+    animation: cbn-fade-in .25s ease-out;
+
+    img { display: block; width: 76px; height: 55px; }
+}
+
+// ---- chờ chấm / chạy thử / tải bình luận: dùng logo biến hình thay vòng xoay ----
+body.cbn-ui .sd-note > i.fa-spinner, body.cbn-ui #test-cases span.fa-spinner {
+    display: inline-block;
+    width: 46px;
+    height: 36px;
+    margin: 2px 4px 2px 0;
+    border-radius: 8px;
+    background: #fff url(icons/logo-morph.svg) center / 38px no-repeat;
+    vertical-align: middle;
+    animation: none;
+
+    &::before { content: none; }
+}
+
+body.cbn-ui .comments-loading::before {
+    content: '';
+    display: block;
+    width: 64px;
+    height: 50px;
+    margin: 0 auto 6px;
+    border-radius: 10px;
+    background: #fff url(icons/logo-morph.svg) center / 52px no-repeat;
+}
+
+body #ws-run:disabled::before {
+    content: '';
+    display: inline-block;
+    width: 22px;
+    height: 16px;
+    margin-right: 7px;
+    background: url(icons/logo-morph.svg) center / contain no-repeat;
+    vertical-align: -2px;
+}
+
+// vòng xoay nhỏ trong nút vừa bấm gửi
+body.cbn-ui button.cbn-busy::after {
+    content: '';
+    display: inline-block;
+    width: .9em;
+    height: .9em;
+    margin-left: .5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -.1em;
+    animation: cbn-spin .7s linear infinite;
+}
+
+// ---- hộp "Đang tải lên" ở trang Dữ liệu của bài ----
+body.cbn-ui #upload-status::before {
+    content: '';
+    display: block;
+    width: 104px;
+    height: 76px;
+    margin: 0 auto 14px;
+    border-radius: 10px;
+    background: #fff url(icons/logo-morph.svg) center / 88px no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.cbn-ui #content, body.cbn-ui nav#navigation ul#nav-list li > ul, body.cbn-ui #nav-tools-menu:not([hidden]),
+    body.cbn-ui nav#navigation #user-links ul.notification-panel, #cbn-loader { animation: none; }
+    #cbn-progress { animation: none; width: 60%; }
+    body.cbn-ui button, body.cbn-ui .button, body.cbn-ui a.og-tile, body.cbn-ui a.cx-tile,
+    body.cbn-ui .cl-card, body.cbn-ui .course-card { transition: none; transform: none !important; }
+    body.cbn-ui .sd-note > i.fa-spinner, body.cbn-ui #test-cases span.fa-spinner,
+    body.cbn-ui .comments-loading::before { background-image: url(icons/logo-color.svg); }
+    body #ws-run:disabled::before, body.cbn-ui #upload-status::before { background-image: url(icons/logo-color.svg); }
+}
+
+@media print {
+    #cbn-progress, #cbn-loader { display: none; }
+}
+
+// ======== đợt 2: nhiều kiểu chuyển động khác nhau ========
+
+// ---- chuyển giữa các trang (trình duyệt hỗ trợ View Transitions): trang cũ lùi mờ, trang mới trượt lên ----
+@view-transition { navigation: auto; }
+
+@keyframes cbn-vt-out { to { opacity: 0; transform: translateY(-8px) scale(.995); } }
+@keyframes cbn-vt-in { from { opacity: 0; transform: translateY(18px); } }
+::view-transition-old(root) { animation: cbn-vt-out .14s ease-in both; }
+::view-transition-new(root) { animation: cbn-vt-in .3s .06s cubic-bezier(.2, .7, .3, 1) both; }
+
+// thanh đầu trang đứng yên, chỉ vạch vàng trượt sang mục mới
+body.cbn-ui nav#navigation { view-transition-name: cbn-nav; }
+
+#cbn-ink {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--c-gold);
+    pointer-events: none;
+    view-transition-name: cbn-ink;
+
+    &.cbn-ink-move { transition: transform .28s cubic-bezier(.3, 1.3, .5, 1), width .28s ease; }
+}
+
+body.cbn-ui nav#navigation.cbn-has-ink ul#nav-list > li > a.active,
+body.cbn-ui nav#navigation.cbn-has-ink ul#nav-list > li > a.active:link,
+body.cbn-ui nav#navigation.cbn-has-ink ul#nav-list > li > a.active:hover { border-bottom-color: transparent; }
+
+// ---- biểu tượng ----
+@keyframes cbn-ring {
+    0%, 60%, 100% { transform: rotate(0); }
+    8%, 24% { transform: rotate(16deg); }
+    16%, 32% { transform: rotate(-16deg); }
+    40% { transform: rotate(6deg); }
+}
+
+body.cbn-ui nav#navigation #nav-tools-btn i, body.cbn-ui footer .fa { transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); }
+body.cbn-ui nav#navigation #nav-tools-btn:hover i, body.cbn-ui nav#navigation #nav-tools-btn[aria-expanded="true"] i { transform: rotate(120deg); }
+body.cbn-ui.cbn-unread nav#navigation .fa-bell { display: inline-block; transform-origin: 50% 0; animation: cbn-ring 2.6s ease-in-out 3; }
+
+// ---- kết quả: đúng thì nảy, sai thì lắc ----
+@keyframes cbn-boing { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 80% { transform: scale(.94); } }
+@keyframes cbn-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+.ws-verdict b.ok { display: inline-block; animation: cbn-boing .5s ease-out; }
+.ws-verdict b.bad, .ws-verdict b.warn { display: inline-block; animation: cbn-shake .45s ease-in-out; }
+body .auth-alert { animation: cbn-shake .45s .15s ease-in-out; }
+
+// ---- gợn sóng khi bấm nút (JS đặt lớp phủ đúng vị trí nút, không đụng vào trong nút) ----
+.cbn-ripple {
+    position: fixed;
+    z-index: 100001;
+    overflow: hidden;
+    pointer-events: none;
+
+    span { position: absolute; border-radius: 50%; }
+}
+
+.cbn-confetti { position: fixed; z-index: 100002; width: 9px; height: 14px; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    .ws-verdict b.ok, .ws-verdict b.bad, .ws-verdict b.warn, body .auth-alert,
+    body.cbn-ui.cbn-unread nav#navigation .fa-bell { animation: none; }
+    #cbn-ink.cbn-ink-move { transition: none; }
+}

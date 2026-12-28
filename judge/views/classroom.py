@@ -1,11 +1,14 @@
 """Classes ("lớp"): my classes, a class page, members, joining, and importing a class list from a sheet."""
 import csv
 import io
+import re
+import secrets
 from datetime import timedelta
 
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
@@ -32,6 +35,18 @@ __all__ = ['MyClasses', 'ClassCreate', 'ClassEdit', 'ClassDetail', 'ClassMembers
 COLORS = ('mint', 'sky', 'lilac', 'peach', 'butter', 'pink')
 TILE_COLORS = ('#1F3FBF', '#1E7A4D', '#A15C00', '#7A2F8F', '#0F1A44', '#B3261E')
 MAX_IMPORT_BYTES = 2 * 1024 * 1024
+JOIN_CODE_MIN_LENGTH = 8
+JOIN_CODE_RE = re.compile(r'^[A-Za-z0-9_-]+$')
+JOIN_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'   # no look-alike characters (0/o, 1/l/i)
+JOIN_FAIL_WINDOW = 600     # seconds
+JOIN_FAIL_LIMIT_USER = 5   # wrong codes per account in the window
+JOIN_FAIL_LIMIT_IP = 20    # wrong codes per address in the window (stops one person spreading over many accounts)
+
+
+def new_join_code():
+    return ''.join(secrets.choice(JOIN_CODE_ALPHABET) for _ in range(10))
+
+
 MAX_IMPORT_ROWS = 5000
 
 USERNAME_HEADERS = {'username', 'user', 'tên truy cập', 'ten truy cap', 'tài khoản', 'tai khoan', 'tên đăng nhập',
@@ -126,8 +141,12 @@ class ClassMixin(object):
 class ClassForm(forms.ModelForm):
     class Meta:
         model = Classroom
-        fields = ('name', 'organization', 'school_year', 'subject', 'about', 'join_code', 'is_archived')
+        fields = ('name', 'organization', 'school_year', 'subject', 'about', 'join_code', 'generate_code', 'is_archived')  # noqa: E501
         widgets = {'about': forms.Textarea(attrs={'rows': 4})}
+
+    generate_code = forms.BooleanField(required=False, label=_l('Generate a random join code'),
+                                       help_text=_l('Replaces the code above with a long random one. '
+                                                    'Short codes are easy to guess.'))
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -138,6 +157,24 @@ class ClassForm(forms.ModelForm):
         self.fields['subject'].required = False
         if not self.instance.pk:
             del self.fields['is_archived']
+
+    def clean_join_code(self):
+        code = self.cleaned_data.get('join_code', '').strip()
+        if code and (len(code) < JOIN_CODE_MIN_LENGTH or not JOIN_CODE_RE.match(code)):
+            raise forms.ValidationError(_('The join code needs at least %(n)d characters: letters, digits, - or _. '
+                                          'Tick "generate" to get a random one.') % {'n': JOIN_CODE_MIN_LENGTH})
+        return code
+
+    def clean(self):
+        data = super().clean()
+        if data.get('generate_code'):
+            # Never reuse a code another class already has (the join form would pick the wrong class).
+            code = new_join_code()
+            while Classroom.objects.filter(join_code=code).exists():
+                code = new_join_code()
+            data['join_code'] = code
+            self.cleaned_data['join_code'] = code
+        return data
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -594,10 +631,24 @@ class ClassExams(LoginRequiredMixin, ClassMixin, TitleMixin, TemplateView):
 class ClassJoin(LoginRequiredMixin, View):
     http_method_names = ['post']
 
+    def _keys(self, request):
+        return ((('classjoin:u:%d' % request.user.id), JOIN_FAIL_LIMIT_USER),
+                (('classjoin:ip:%s' % request.META.get('REMOTE_ADDR', '')), JOIN_FAIL_LIMIT_IP))
+
     def post(self, request, *args, **kwargs):
+        keys = self._keys(request)
+        if any((cache.get(key) or 0) >= limit for key, limit in keys):
+            return generic_message(request, _('Join a class'),
+                                   _('Too many wrong codes. Try again in a few minutes.'), status=429)
         code = request.POST.get('code', '').strip()
         classroom = Classroom.objects.filter(join_code=code, is_archived=False).first() if code else None
         if classroom is None:
+            for key, _limit in keys:
+                cache.add(key, 0, JOIN_FAIL_WINDOW)
+                try:
+                    cache.incr(key)
+                except ValueError:
+                    pass
             return generic_message(request, _('Join a class'), _('This class code is not valid.'), status=404)
         member, created = ClassMember.objects.get_or_create(classroom=classroom, user=request.profile,
                                                             defaults={'role': RoleInClass.STUDENT})

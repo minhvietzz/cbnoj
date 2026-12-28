@@ -12,7 +12,7 @@ from mptt.models import MPTTModel
 
 from judge.models.profile import Organization, Profile
 
-__all__ = ['MiscConfig', 'validate_regex', 'NavigationBar', 'BlogPost', 'BlogPostTag']
+__all__ = ['MiscConfig', 'validate_regex', 'NavigationBar', 'BlogPost', 'BlogPostTag', 'PolygonAccount']
 
 
 class MiscConfig(models.Model):
@@ -25,6 +25,27 @@ class MiscConfig(models.Model):
     class Meta:
         verbose_name = _('configuration item')
         verbose_name_plural = _('miscellaneous configuration')
+
+
+class PolygonAccount(models.Model):
+    """The shared Codeforces Polygon account (API key + secret) used to import problem packages directly.
+    A single row (pk=1) edited from the admin site. The secret is write-only in the admin form."""
+    api_key = models.CharField(max_length=128, blank=True, verbose_name=_('API key'))
+    api_secret = models.CharField(max_length=256, blank=True, verbose_name=_('API secret'))
+    api_url = models.CharField(max_length=200, blank=True, verbose_name=_('API URL'),
+                               help_text=_('Leave blank for https://polygon.codeforces.com'))
+    updated = models.DateTimeField(auto_now=True, verbose_name=_('last updated'))
+
+    def __str__(self):
+        return str(_('Polygon account'))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name = _('Polygon account')
+        verbose_name_plural = _('Polygon account')
 
 
 def validate_regex(regex):

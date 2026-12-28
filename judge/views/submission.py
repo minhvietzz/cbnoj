@@ -261,11 +261,13 @@ class SubmissionStatus(SubmissionDetailBase):
             context['cases_data'] = {}
 
         context['can_view_testcase_status'] = self.request.user.is_superuser or \
+            self.request.user.has_perm('judge.view_all_testdata') or \
             submission.problem.testcase_result_visibility_mode == ProblemTestcaseResultAccess.ALL_TEST_CASE
         context['can_view_batch_status'] = submission.problem.testcase_result_visibility_mode \
             == ProblemTestcaseResultAccess.ONLY_BATCH_RESULT
 
         context['can_view_feedback'] = self.request.user.is_superuser or \
+            self.request.user.has_perm('judge.view_all_testdata') or \
             submission.problem.allow_view_feedback
         context['time_limit'] = submission.problem.time_limit
         try:

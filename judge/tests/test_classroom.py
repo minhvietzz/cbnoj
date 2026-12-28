@@ -1,4 +1,8 @@
+import io
+import zipfile
+
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
@@ -120,6 +124,59 @@ class ClassroomViewTest(ClassroomBase):
         self.login(self.admin)
         self.assertEqual(self.client.post(reverse('class_join'), {'code': 'WRONG'}).status_code, 404)
 
+    def test_wrong_codes_are_throttled_per_account(self):
+        cache.clear()
+        self.login(self.other)
+        for _ in range(5):
+            self.assertEqual(self.client.post(reverse('class_join'), {'code': 'NOPE'}).status_code, 404)
+        # Locked out now: even the right code is refused until the window passes.
+        self.assertEqual(self.client.post(reverse('class_join'), {'code': 'JOIN1'}).status_code, 429)
+        self.assertIsNone(self.classroom.get_role(self.other))
+        # Another account is not affected by that lockout.
+        self.login(self.admin)
+        self.assertEqual(self.client.post(reverse('class_join'), {'code': 'JOIN1'}).status_code, 302)
+
+    def test_wrong_codes_are_throttled_per_address(self):
+        cache.clear()
+        for i in range(20):
+            self.login(make_profile('probe%d' % i))
+            self.assertEqual(self.client.post(reverse('class_join'), {'code': 'NOPE'}).status_code, 404)
+        self.login(make_profile('probe_last'))
+        self.assertEqual(self.client.post(reverse('class_join'), {'code': 'JOIN1'}).status_code, 429)
+
+    def _class_form(self, **extra):
+        data = {'name': '12 Toan', 'organization': self.org.id, 'school_year': '2026-2027', 'about': '',
+                'join_code': '', 'subject': ''}
+        data.update(extra)
+        return data
+
+    def test_short_join_code_is_rejected(self):
+        self.login(self.admin)
+        for bad in ('abc', '1234567', 'has space1', 'dau-phay,1'):
+            response = self.client.post(reverse('class_create'), self._class_form(join_code=bad))
+            self.assertEqual(response.status_code, 200, bad)
+            self.assertFalse(Classroom.objects.filter(name='12 Toan').exists(), bad)
+        response = self.client.post(reverse('class_create'), self._class_form(join_code='Lop12-Toan'))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Classroom.objects.get(name='12 Toan').join_code, 'Lop12-Toan')
+
+    def test_generate_random_join_code(self):
+        self.login(self.admin)
+        response = self.client.post(reverse('class_create'), self._class_form(generate_code='on'))
+        self.assertEqual(response.status_code, 302)
+        code = Classroom.objects.get(name='12 Toan').join_code
+        self.assertEqual(len(code), 10)
+        self.login(self.other)
+        self.assertEqual(self.client.post(reverse('class_join'), {'code': code}).status_code, 302)
+
+    def test_editing_class_with_short_legacy_code_must_fix_it(self):
+        self.login(self.admin)
+        url = reverse('class_edit', args=('10a1',))
+        form = {'name': '10A1', 'organization': self.org.id, 'school_year': '2026-2027', 'about': '',
+                'join_code': 'JOIN1', 'subject': ''}
+        self.assertEqual(self.client.post(url, form).status_code, 200)    # too short: form shown again
+        self.assertEqual(self.client.post(url, dict(form, join_code='')).status_code, 302)   # clearing is fine
+
 
 class ClassImportTest(ClassroomBase):
     def upload(self, content, name='list.csv', **extra):
@@ -187,3 +244,36 @@ class ClassImportTest(ClassroomBase):
         response = self.client.get(reverse('class_import_template'))
         self.assertEqual(response.status_code, 200)
         self.assertIn('Tên truy cập', response.content.decode('utf-8'))
+
+
+class XlsxHardeningTest(TestCase):
+    NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+
+    def zip_with(self, **parts):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for name, content in parts.items():
+                archive.writestr(name.replace('__', '/').replace('_xml', '.xml'), content)
+        return buffer.getvalue()
+
+    def test_entity_expansion_is_refused(self):
+        entities = ''.join('<!ENTITY %s "%s">' % (chr(98 + i), ('&%s;' % chr(97 + i)) * 10) for i in range(6))
+        shared = ('<!DOCTYPE x [<!ENTITY a "aaaaaaaaaa">%s]><sst %s><si><t>&g;</t></si></sst>' % (entities, self.NS))
+        sheet = '<worksheet %s><sheetData/></worksheet>' % self.NS
+        data = self.zip_with(xl__sharedStrings_xml=shared, xl__worksheets__sheet1_xml=sheet)
+        with self.assertRaises(ValueError):
+            xlsx.read_rows(data)
+
+    def test_oversized_part_is_refused(self):
+        sheet = '<worksheet %s><sheetData>%s</sheetData></worksheet>' % (self.NS, ' ' * (xlsx.MAX_XML_BYTES + 1))
+        with self.assertRaises(ValueError):
+            xlsx.read_rows(self.zip_with(xl__worksheets__sheet1_xml=sheet))
+
+    def test_far_away_column_does_not_allocate_a_huge_row(self):
+        sheet = ('<worksheet %s><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c>'
+                 '<c r="ZZZZZZ1" t="inlineStr"><is><t>x</t></is></c></row></sheetData></worksheet>' % self.NS)
+        self.assertEqual(xlsx.read_rows(self.zip_with(xl__worksheets__sheet1_xml=sheet)), [['a']])
+
+    def test_normal_workbook_still_reads(self):
+        data = xlsx.build_xlsx(['Tên', 'Lớp'], [['A & B', '10A1']], 'S')
+        self.assertEqual(xlsx.read_rows(data), [['Tên', 'Lớp'], ['A & B', '10A1']])

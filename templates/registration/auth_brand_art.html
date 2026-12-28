@@ -1,0 +1,93 @@
+{# cột trái dùng chung cho trang đăng nhập / đăng ký: logo + nền lưới + thẻ minh họa #}
+<style>
+        /* cột trái: logo ở giữa + nền lưới, vòng tròn và vài thẻ minh họa (trang trí, không chứa chữ quảng cáo) */
+        body .auth-page .auth-brand.auth-brand-logo {
+            position: relative; overflow: hidden; overflow: clip; align-items: stretch; justify-content: flex-start; padding: 0; min-height: 560px;
+            background-image: radial-gradient(circle at 50% 50%, rgba(70, 92, 220, .38), rgba(70, 92, 220, 0) 58%),
+                linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+            background-size: auto, 44px 44px, 44px 44px; background-position: 50% 50%, 50% 50%, 50% 50%;
+        }
+        .lg-stage { position: sticky; top: 0; box-sizing: border-box; width: 100%; height: 100vh; min-height: 560px; display: flex; align-items: center; justify-content: center; }
+        body .auth-page .auth-brand-logo .auth-logo { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; }
+        body .auth-page .auth-brand-logo .auth-logo-mark { height: auto; width: 210px; max-width: 60vw; }
+        .lg-deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+        .lg-ring { position: absolute; left: 50%; top: 50%; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .13); }
+        .lg-ring::before, .lg-ring::after { content: ''; position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .08); }
+        .lg-ring::before { inset: -70px; }
+        .lg-ring::after { inset: -140px; border-style: dashed; border-color: rgba(255, 255, 255, .06); }
+        .lg-ring i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #ffd54a; box-shadow: 0 0 0 6px rgba(255, 213, 74, .18); left: 50%; top: -5px; margin-left: -5px; }
+        .lg-sym { position: absolute; font: 700 15px/1 'JetBrains Mono', ui-monospace, Consolas, monospace; color: rgba(255, 255, 255, .26); white-space: nowrap; }
+        .lg-card { position: absolute; z-index: 2; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; background: #f7f5ef; color: #15171c;
+            box-shadow: 0 14px 34px rgba(3, 8, 36, .45), 0 1px 0 rgba(255, 255, 255, .6) inset; font: 600 12px/1.35 'Be Vietnam Pro', system-ui, sans-serif;
+            animation: lg-float 8s ease-in-out infinite; }
+        .lg-card b { font-weight: 800; }
+        .lg-mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
+        .lg-verdict { left: 7%; top: 10%; width: 188px; transform: rotate(-4deg); }
+        .lg-verdict .lg-v1 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: #0d8a43; }
+        .lg-verdict .lg-v1 i { width: 20px; height: 20px; border-radius: 50%; background: #12a150; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+        .lg-verdict .lg-v2 { margin-top: 8px; display: flex; gap: 4px; }
+        .lg-verdict .lg-v2 span { flex: 1; height: 8px; border-radius: 3px; background: #12a150; }
+        .lg-verdict .lg-v3 { margin-top: 8px; color: #6a7083; font-size: 10.5px; white-space: nowrap; }
+        .lg-code { right: 6%; top: 15%; width: 214px; transform: rotate(3deg); animation-delay: -2.5s; }
+        .lg-code .lg-dots { display: flex; gap: 5px; margin-bottom: 8px; }
+        .lg-code .lg-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d8d4c8; }
+        .lg-code pre { margin: 0; padding: 0; border: 0; background: transparent; font: 600 11.5px/1.55 'JetBrains Mono', ui-monospace, Consolas, monospace; color: #15171c; white-space: pre; overflow: hidden; }
+        .lg-code .k { color: #1f3fbf; } .lg-code .n { color: #c2410c; } .lg-code .c { color: #8a8f9e; }
+        .lg-quiz { left: 9%; bottom: 11%; width: 196px; transform: rotate(3deg); animation-delay: -5s; }
+        .lg-quiz .lg-q { font-size: 12px; color: #4b5266; margin-bottom: 8px; } .lg-quiz .lg-q b { color: #15171c; }
+        .lg-quiz .lg-o { display: flex; gap: 6px; }
+        .lg-quiz .lg-o span { flex: 1; height: 30px; border-radius: 8px; border: 1.5px solid #cfcabb; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #4b5266; }
+        .lg-quiz .lg-o span.on { background: #ffd54a; border-color: #e0b400; color: #0f1a44; }
+        .lg-rank { right: 7%; bottom: 9%; width: 190px; transform: rotate(-3deg); animation-delay: -1s; }
+        .lg-rank .lg-r { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+        .lg-rank .lg-r:first-child { margin-top: 0; }
+        .lg-rank .lg-r em { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: #ece8dc; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+        .lg-rank .lg-r:first-child em { background: #ffd54a; color: #0f1a44; }
+        .lg-rank .lg-r span { height: 8px; border-radius: 4px; background: #1f3fbf; }
+        .lg-rank .lg-r:nth-child(2) span { background: #6b82e6; } .lg-rank .lg-r:nth-child(3) span { background: #aab6ee; }
+        @keyframes lg-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+        @media (prefers-reduced-motion: reduce) { .lg-card { animation: none; } }
+        @media (max-width: 1100px) { .lg-code, .lg-rank { display: none; } .lg-verdict { left: 6%; } .lg-quiz { left: auto; right: 6%; bottom: 9%; } }
+        @media (max-height: 640px) { .lg-card, .lg-sym { display: none; } }
+        @media (max-width: 700px) {
+            body .auth-page .auth-brand.auth-brand-logo { min-height: 0; }
+            .lg-stage { height: 220px; min-height: 0; }
+            body .auth-page .auth-brand-logo .auth-logo-mark { width: 130px; }
+            .lg-deco { display: none; }
+        }
+    </style>
+<section class="auth-brand auth-brand-logo">
+            <div class="lg-stage">
+            <div class="lg-deco" aria-hidden="true">
+                <div class="lg-ring"><i></i></div>
+                <span class="lg-sym" style="left:44%;top:6%">&lt;/&gt;</span>
+                <span class="lg-sym" style="left:5%;top:47%">O(n log n)</span>
+                <span class="lg-sym" style="right:6%;top:47%">{ }</span>
+                <span class="lg-sym" style="left:48%;bottom:5%">#include</span>
+                <div class="lg-card lg-verdict">
+                    <div class="lg-v1"><i class="fa fa-check"></i>Accepted</div>
+                    <div class="lg-v2"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="lg-v3 lg-mono">100/100 &middot; C++17 &middot; 0.12s</div>
+                </div>
+                <div class="lg-card lg-code">
+                    <div class="lg-dots"><span></span><span></span><span></span></div>
+<pre><span class="c">// two sum</span>
+<span class="k">int</span> main() {
+  <span class="k">int</span> n = <span class="n">5</span>;
+  cin &gt;&gt; a &gt;&gt; b;
+  cout &lt;&lt; a + b;
+}</pre>
+                </div>
+                <div class="lg-card lg-quiz">
+                    <div class="lg-q"><b>C&acirc;u 3.</b> &#9679; &#9679; &#9679;</div>
+                    <div class="lg-o"><span>A</span><span class="on">B</span><span>C</span><span>D</span></div>
+                </div>
+                <div class="lg-card lg-rank">
+                    <div class="lg-r"><em>1</em><span style="width:100%"></span></div>
+                    <div class="lg-r"><em>2</em><span style="width:78%"></span></div>
+                    <div class="lg-r"><em>3</em><span style="width:56%"></span></div>
+                </div>
+            </div>
+            <a class="auth-logo" href="{{ url('home') }}"><img class="auth-logo-mark" src="{{ static('icons/logo-white.svg') }}" alt="{{ SITE_NAME }}"></a>
+            </div>
+        </section>

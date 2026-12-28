@@ -24,7 +24,7 @@
         {% for org in queryset %}
             <a class="og-tile" href="{{ org.get_absolute_url() }}">
                 <div class="og-tile-h">
-                    <span class="og-badge navy">{{ org.short_name[:3] }}</span>
+                    <img src="{{ org.logo_override_image|camo if org.logo_override_image else static('icons/logo-color.svg') }}" alt="" width="48" height="48" style="flex:none;box-sizing:border-box;padding:4px;background:#fff;border-radius:8px;object-fit:contain">
                     <span class="og-chip {{ 'ok' if org.is_open else '' }}">{{ _('Open') if org.is_open else _('By request') }}</span>
                 </div>
                 <div class="og-tile-b"><span class="og-tile-name">{{ org.name }}</span></div>

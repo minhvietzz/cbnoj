@@ -9,7 +9,7 @@ from judge.admin.comments import CommentAdmin
 from judge.admin.contest import ContestAdmin, ContestParticipationAdmin, ContestTagAdmin
 from judge.admin.course import CourseAdmin, CourseLessonAdmin
 from judge.admin.interface import BlogPostAdmin, BlogPostTagAdmin, FlatPageAdmin, LicenseAdmin, LogEntryAdmin, \
-    NavigationBarAdmin
+    NavigationBarAdmin, PolygonAccountAdmin
 from judge.admin.organization import OrganizationAdmin, OrganizationRequestAdmin
 from judge.admin.problem import ProblemAdmin
 from judge.admin.profile import ProfileAdmin, UserAdmin
@@ -25,6 +25,7 @@ from judge.models import Badge, BankQuestion, BankTag, BlogPost, BlogPostTag, Cl
     ContestParticipation, ContestTag, Course, CourseLesson, Judge, Language, License, MiscConfig, NavigationBar, \
     Organization, OrganizationProblemTag, OrganizationRequest, Problem, ProblemGroup, ProblemType, Profile, Quiz, \
     QuizAttempt, QuizProfileStat, QuizQuestion, Subject, Submission, Tag, TagGroup, TagProblem, Ticket
+from judge.models import PolygonAccount
 
 admin.site.register(BlogPost, BlogPostAdmin)
 admin.site.register(BlogPostTag, BlogPostTagAdmin)
@@ -53,6 +54,7 @@ admin.site.register(Language, LanguageAdmin)
 admin.site.register(License, LicenseAdmin)
 admin.site.register(LogEntry, LogEntryAdmin)
 admin.site.register(MiscConfig)
+admin.site.register(PolygonAccount, PolygonAccountAdmin)
 admin.site.register(Badge)
 admin.site.register(NavigationBar, NavigationBarAdmin)
 admin.site.register(Organization, OrganizationAdmin)

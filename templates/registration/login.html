@@ -2,6 +2,7 @@
 
 {% block media %}
     {% include "registration/auth_style.html" %}
+
 {% endblock %}
 
 {% block title_row %}{% endblock %}
@@ -10,22 +11,7 @@
 {% block body %}
 <div class="auth-page neo-flat">
     <div class="auth-wrap">
-        <section class="auth-brand">
-            {% if CBN_UI %}
-                <a class="auth-logo" href="{{ url('home') }}"><img class="auth-logo-mark" src="{{ static('icons/logo-white.svg') }}" alt="{{ SITE_NAME }}"></a>
-            {% endif %}
-            <div>
-                <span class="auth-chip">{{ _('Bac Ninh Gifted High School') }}</span>
-                <h2>{{ _('Practice coding every day, take mock exams every week.') }}</h2>
-                <p>{{ _('Submit solutions, see judging results instantly and track your progress in one place.') }}</p>
-            </div>
-            <ul>
-                <li><i class="fa fa-code"></i>{{ _('Automatic judging in many languages') }}</li>
-                <li><i class="fa fa-check-square-o"></i>{{ _('Quizzes and online contests') }}</li>
-                <li><i class="fa fa-bar-chart"></i>{{ _('Rankings and class courses') }}</li>
-            </ul>
-            {% if CBN_UI %}<div class="auth-school">{{ _('Bac Ninh Gifted High School') }}</div>{% endif %}
-        </section>
+        {% include "registration/auth_brand_art.html" %}
 
         <section class="auth-main">
             <div>

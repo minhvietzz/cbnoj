@@ -59,7 +59,7 @@ class ProfileForm(ModelForm):
     class Meta:
         model = Profile
         fields = ['about', 'display_badge', 'organizations', 'timezone', 'language', 'ace_theme',
-                  'site_theme', 'template_cpp', 'template_c', 'template_py', 'template_pas',
+                  'site_theme', 'problem_ui', 'template_cpp', 'template_c', 'template_py', 'template_pas',
                   'user_script']
         widgets = {
             'display_badge': Select2Widget(attrs={'style': 'width:200px'}),
@@ -67,6 +67,7 @@ class ProfileForm(ModelForm):
             'language': Select2Widget(attrs={'style': 'width:200px'}),
             'ace_theme': Select2Widget(attrs={'style': 'width:200px'}),
             'site_theme': Select2Widget(attrs={'style': 'width:200px'}),
+            'problem_ui': Select2Widget(attrs={'style': 'width:260px'}),
             'template_cpp': forms.Textarea(attrs={'rows': 10, 'spellcheck': 'false', 'class': 'ep-code'}),
             'template_c': forms.Textarea(attrs={'rows': 10, 'spellcheck': 'false', 'class': 'ep-code'}),
             'template_py': forms.Textarea(attrs={'rows': 10, 'spellcheck': 'false', 'class': 'ep-code'}),
@@ -289,7 +290,13 @@ class ProblemImportPolygonForm(Form):
     code = CharField(max_length=32, validators=[RegexValidator('^[a-z0-9_]+$', _('Problem code must be ^[a-z0-9_]+$'))])
     package = forms.FileField(
         label=_('Package'),
+        required=False,
         widget=forms.FileInput(attrs={'accept': 'application/zip'}),
+    )
+    polygon_problem = forms.CharField(
+        required=False, max_length=300, label=_('Polygon problem'),
+        help_text=_('Or fetch the newest full package straight from Polygon: paste the problem link, its name or ID and press Check. '  # noqa: E501
+                    'Share the problem with the CBNoj Polygon account first (leave the file empty).'),
     )
     ignore_zero_point_batches = forms.BooleanField(required=False, label=_('Ignore zero-point batches'))
     ignore_zero_point_cases = forms.BooleanField(required=False, label=_('Ignore zero-point cases'))
@@ -300,10 +307,21 @@ class ProblemImportPolygonForm(Form):
 
     def __init__(self, code=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from judge.utils.polygon_api import is_configured as polygon_configured
+        if not polygon_configured():
+            del self.fields['polygon_problem']
         if code is not None:
             self.fields['code'].initial = code
             self.fields['code'].disabled = True
             self.fields['do_update'].initial = True
+
+    def clean(self):
+        cleaned = super().clean()
+        has_file = bool(cleaned.get('package'))
+        has_polygon = bool((cleaned.get('polygon_problem') or '').strip())
+        if has_file == has_polygon and not self.errors:
+            raise forms.ValidationError(_('Provide either a package file or a Polygon problem, not both or neither.'))
+        return cleaned
 
 
 class ProblemImportPolygonStatementForm(Form):

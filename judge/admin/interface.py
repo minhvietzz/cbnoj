@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.contrib.flatpages.admin import FlatPageAdmin as OldFlatPageAdmin
@@ -10,7 +11,7 @@ from mptt.admin import DraggableMPTTAdmin
 from reversion.admin import VersionAdmin
 
 from judge.dblock import LockModel
-from judge.models import NavigationBar
+from judge.models import NavigationBar, PolygonAccount
 from judge.widgets import AdminHeavySelect2MultipleWidget, AdminHeavySelect2Widget, AdminMartorWidget
 
 
@@ -173,3 +174,33 @@ class LogEntryAdmin(admin.ModelAdmin):
 
     def queryset(self, request):
         return super().queryset(request).prefetch_related('content_type')
+
+
+class PolygonAccountForm(forms.ModelForm):
+    api_secret = forms.CharField(
+        required=False, label=_('API secret'), widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'new-password'}),  # noqa: E501
+        help_text=_('Write-only. Leave blank to keep the current secret.'),
+    )
+
+    class Meta:
+        model = PolygonAccount
+        fields = ('api_key', 'api_secret', 'api_url')
+
+
+class PolygonAccountAdmin(admin.ModelAdmin):
+    form = PolygonAccountForm
+    list_display = ('__str__', 'api_key', 'secret_is_set', 'updated')
+
+    def secret_is_set(self, obj):
+        return bool(obj.api_secret)
+    secret_is_set.boolean = True
+    secret_is_set.short_description = _('API secret')
+
+    def has_add_permission(self, request):
+        return not PolygonAccount.objects.exists()
+
+    def save_model(self, request, obj, form, change):
+        if not form.cleaned_data.get('api_secret'):
+            old = PolygonAccount.objects.filter(pk=1).first()
+            obj.api_secret = old.api_secret if old else ''
+        super().save_model(request, obj, form, change)

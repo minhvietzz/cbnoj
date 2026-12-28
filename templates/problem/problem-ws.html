@@ -43,6 +43,9 @@
         .ws-chips { display: flex; flex-wrap: wrap; gap: 6px; }
         .ws-chip { padding: 4px 10px; border-radius: 999px; background: var(--ws-chip); font-weight: 800; font-size: 12.5px; color: var(--ws-soft); white-space: nowrap; }
         .ws-spacer { flex: 1 1 0; }
+        .ws-tab-end { position: sticky; right: 0; flex: none; display: flex; align-items: center; gap: 6px; padding-left: 8px; background: var(--ws-bar); }
+        #ws .ws-tabs .ws-tab-end .ws-btn { padding: 4px 10px; min-height: 28px; border: 1px solid var(--ws-line); border-bottom: 1px solid var(--ws-line); border-radius: 8px; font-size: 12px; line-height: 18px; font-weight: 700; color: var(--ws-soft) !important; }
+        #ws .ws-tabs .ws-tab-end .ws-btn:hover { background: var(--ws-chip); }
         body .ws-btn { display: inline-block; border: 0; border-radius: 12px; padding: 8px 18px; font: inherit; font-weight: 800; font-size: 14px; min-height: 36px; line-height: 20px; cursor: pointer; background: var(--ws-chip); color: var(--ws-strong) !important; text-align: center; }
         body .ws-btn:disabled { opacity: .55; cursor: not-allowed; }
         body .ws-btn.go { background: #0003d4; color: #fff !important; box-shadow: 0 3px 0 #00027f; }
@@ -86,7 +89,18 @@
         #ws .ws-seg button { display: inline-block; padding: 5px 13px; border-radius: 9px; font: inherit; font-weight: 800; font-size: 13.5px; line-height: 20px; color: var(--ws-muted) !important; }
         #ws .ws-seg button[aria-checked="true"] { background: #0003d4; color: #fff !important; box-shadow: 0 2px 0 #00027f; }
         #ws .ws-seg button:hover:not([aria-checked="true"]) { color: var(--ws-strong) !important; }
-        #ws select.ws-ver { appearance: auto; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--ws-line); background: var(--ws-field); color: var(--ws-text); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+        #ws button.ws-langbtn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 11px 0 13px; border-radius: 10px; border: 1px solid var(--ws-line); background: var(--ws-field); color: var(--ws-strong) !important; font: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+        #ws button.ws-langbtn:hover, #ws button.ws-langbtn[aria-expanded="true"] { border-color: var(--ws-focus); }
+        #ws button.ws-langbtn:focus-visible { outline: 2px solid var(--ws-focus); outline-offset: 1px; }
+        .ws-langbtn .ws-caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--ws-muted); }
+        body .ws-langmenu { position: fixed; z-index: 1000; min-width: 260px; max-width: 360px; max-height: min(460px, 72vh); overflow: auto; padding: 6px; background: var(--ws-panel); border: 1px solid var(--ws-line); border-radius: 12px; box-shadow: 0 12px 32px rgba(16, 17, 46, .25); color: var(--ws-text); }
+        body .ws-langmenu .ws-lm-h { padding: 9px 10px 3px; font-size: 11px; font-weight: 900; letter-spacing: .7px; text-transform: uppercase; color: var(--ws-muted); }
+        body .ws-langmenu .ws-lm-i { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 6px 10px 6px 4px; border: 0; border-radius: 8px; background: transparent !important; font: inherit; font-size: 13.5px; font-weight: 700; line-height: 20px; text-align: left; cursor: pointer; color: var(--ws-text) !important; box-shadow: none; }
+        body .ws-langmenu .ws-lm-i::before { content: ''; flex: 0 0 18px; text-align: center; font-weight: 900; color: var(--ws-title); }
+        body .ws-langmenu .ws-lm-i[aria-checked="true"]::before { content: '\2713'; }
+        body .ws-langmenu .ws-lm-i small { margin-left: auto; padding-left: 12px; font-size: 12px; font-weight: 600; color: var(--ws-muted); white-space: nowrap; }
+        body .ws-langmenu .ws-lm-i:hover, body .ws-langmenu .ws-lm-i:focus { background: var(--ws-chip) !important; outline: none; }
+        body .ws-langmenu .ws-lm-i[aria-checked="true"] { color: var(--ws-title) !important; }
         .ws-editor .ace_editor { background: var(--ws-panel) !important; color: var(--ws-text) !important; }
         .ws-editor .ace_cursor { color: var(--ws-strong) !important; }
         .ws-editor .ace_gutter { background: var(--ws-bar) !important; color: var(--ws-muted) !important; }
@@ -96,6 +110,7 @@
         .ws-editor .django-ace-editor, .ws-editor .django-ace-widget { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
         .ws-editor #editor > div:first-child label { display: none; }
         .ws-editor .django-ace-editor { flex: 1 1 0; min-height: 0; border: 0; }
+        .ws-editor .django-ace-widget, .ws-editor #ace_source { min-height: 0 !important; }
         .ws-editor .django-ace-toolbar { display: none; }
         .ws-editor .alert { margin: 8px 14px 0; }
 
@@ -160,6 +175,15 @@
             var $ws = $('#ws');
             var code = {{ problem.code|htmltojs }};
 
+            // chiều cao editor = phần còn lại của #editor (do flex quyết định, không phụ thuộc nội dung), để dòng cuối không bị khung cắt mất
+            function fitAce() {
+                var $ace = $('#ace_source'), $box = $('#editor');
+                if (!$ace.length || !$box.is(':visible') || window.innerWidth <= 980) return;
+                var avail = $box.height();
+                $box.children(':visible').each(function () { if (!$(this).find('#ace_source').length) avail -= $(this).outerHeight(true); });
+                $ace.css('height', Math.max(80, avail) + 'px');
+                if (window.ace_source && typeof window.ace_source.resize === 'function') window.ace_source.resize();
+            }
             // ---- layout: fill the window below the site header -----------------------------------------
             function fit() {
                 if (window.innerWidth > 980) {
@@ -173,7 +197,7 @@
                         var $card = $('.ws-editor');
                         var avail = $card.innerHeight() - $('#language').outerHeight(true) - 2;
                         $card.find('.alert:visible').each(function () { avail -= $(this).outerHeight(true); });
-                        $ace.css('height', Math.max(120, avail) + 'px');
+                        fitAce();
                     } else {
                         $ace.css('height', '420px');
                     }
@@ -185,6 +209,7 @@
             setTimeout(fit, 400);
             setTimeout(fit, 1200);
             $('#ace_source').on('ace_load', function () { setTimeout(fit, 0); });
+            if (window.ResizeObserver && document.getElementById('editor')) new ResizeObserver(function () { fitAce(); }).observe(document.getElementById('editor'));
 
             // ---- resizable panes: drag the gutters, sizes are remembered ---------------------------------
             var layoutKey = 'ws:layout';
@@ -231,7 +256,7 @@
             });
 
             // the file picker of the form becomes a small button in the language bar
-            $('#language').append($('<button type="button" class="ws-btn ghost" id="ws-upload">Tải file lên</button>').on('click', function () { $('#file_select').click(); }));
+            $('#language').append($('<button type="button" class="ws-btn ghost" id="ws-upload">').text({{ _('Upload file')|tojson }}).on('click', function () { $('#file_select').click(); }));
 
             // ---- left tabs ----------------------------------------------------------------------------
             $('.ws-tabs [data-pane]').on('click', function () {
@@ -264,11 +289,13 @@
                 if ($a.data('busy')) return;
                 $a.data('busy', true);
                 var label = $a.text();
-                $a.text('Đang chuẩn bị…');
+                $a.text({{ _('Preparing…')|tojson }});
                 $('#raw_problem').remove();
                 var f = document.createElement('iframe');
                 f.id = 'raw_problem'; f.name = 'raw_problem';
-                f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+                // A4-sized frame parked off screen: Chrome sizes the printed page from the frame, so a 1px frame
+                // gave a zoomed, cropped preview.
+                f.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none';
                 function done() { $a.text(label).data('busy', false); }
                 f.onload = function () {
                     var tries = 0;
@@ -294,6 +321,7 @@
             $('#ws-submit').on('click', function () {
                 $('#problem_submit .submit-bar input[type=submit]').click();
             });
+            {% include "problem/scratch-ws.html" %}
 
             // ---- try-run ---------------------------------------------------------------------------------
             var runUrl = {{ url('problem_run', problem.code)|htmltojs }};
@@ -323,7 +351,7 @@
                 });
                 if (cur) found.push(cur);
                 return found.slice(0, MAX_SAMPLES).map(function (s, i, all) {
-                    return {id: 's' + i, name: all.length > 1 ? 'Test đề ' + (i + 1) : 'Test đề', input: s.input + '\n',
+                    return {id: 's' + i, name: all.length > 1 ? {{ _('Sample test')|tojson }} + ' ' + (i + 1) : {{ _('Sample test')|tojson }}, input: s.input + '\n',
                             expected: s.expected, locked: true};
                 });
             }
@@ -344,14 +372,14 @@
 
             function verdict(t, r) {
                 if (!r) return null;
-                if (r.status === 'SKIP') return {cls: 'warn', text: 'Bỏ qua (quá giờ chung)'};
-                if (r.status === 'TLE') return {cls: 'bad', text: 'Quá thời gian'};
-                if (r.status === 'MLE') return {cls: 'bad', text: 'Quá bộ nhớ'};
-                if (r.status === 'OLE') return {cls: 'bad', text: 'In ra quá nhiều'};
-                if (r.status === 'RTE' || r.status === 'IR') return {cls: 'bad', text: 'Lỗi khi chạy'};
-                if (!$.trim(t.expected)) return {cls: 'ok', text: 'Chạy xong'};
-                return norm(r.stdout) === norm(t.expected) ? {cls: 'ok', text: 'Khớp kết quả mong đợi'}
-                                                          : {cls: 'bad', text: 'Khác kết quả mong đợi'};
+                if (r.status === 'SKIP') return {cls: 'warn', text: {{ _('Skipped (shared time limit exceeded)')|tojson }}};
+                if (r.status === 'TLE') return {cls: 'bad', text: {{ _('Time limit exceeded')|tojson }}};
+                if (r.status === 'MLE') return {cls: 'bad', text: {{ _('Memory limit exceeded')|tojson }}};
+                if (r.status === 'OLE') return {cls: 'bad', text: {{ _('Output limit exceeded')|tojson }}};
+                if (r.status === 'RTE' || r.status === 'IR') return {cls: 'bad', text: {{ _('Runtime error')|tojson }}};
+                if (!$.trim(t.expected)) return {cls: 'ok', text: {{ _('Finished running')|tojson }}};
+                return norm(r.stdout) === norm(t.expected) ? {cls: 'ok', text: {{ _('Matches the expected output')|tojson }}}
+                                                          : {cls: 'bad', text: {{ _('Differs from the expected output')|tojson }}};
             }
 
             function render() {
@@ -366,7 +394,7 @@
                     $tests.append($b);
                 });
                 if (custom.length < MAX_CUSTOM) {
-                    $tests.append($('<button type="button" class="ws-btn ghost">+ Thêm test</button>').on('click', function () {
+                    $tests.append($('<button type="button" class="ws-btn ghost">').text('+ ' + {{ _('Add test')|tojson }}).on('click', function () {
                         seq += 1;
                         var t = {id: 'c' + seq, n: seq, name: 'Test ' + seq, input: '', expected: '', locked: false};
                         custom.push(t); saveCustom(); active = t.id; view = 'case'; render();
@@ -375,58 +403,58 @@
                 $tests.append($('<span class="ws-spacer">'));
                 var cur = byId(active);
                 if (cur && !cur.locked) {
-                    $tests.append($('<button type="button" class="ws-btn ghost">Xóa test này</button>').on('click', function () {
+                    $tests.append($('<button type="button" class="ws-btn ghost">').text({{ _('Delete this test')|tojson }}).on('click', function () {
                         custom = custom.filter(function (t) { return t.id !== cur.id; });
                         saveCustom(); delete results[cur.id]; render();
                     }));
                 }
-                $('#ws-count').text('Test của bạn: ' + custom.length + '/' + MAX_CUSTOM);
+                $('#ws-count').text({{ _('Your tests')|tojson }} + ': ' + custom.length + '/' + MAX_CUSTOM);
                 $('#ws-tab-case').toggleClass('active', view === 'case');
                 $('#ws-tab-result').toggleClass('active', view === 'result');
 
                 var $body = $('#ws-console-body').empty();
-                if (!cur) { $body.append($('<div class="ws-empty">').text('Bài này chưa có ví dụ. Hãy thêm test của bạn.')); return; }
+                if (!cur) { $body.append($('<div class="ws-empty">').text({{ _('This problem has no examples. Add your own test.')|tojson }})); return; }
                 if (view === 'case') {
                     var $grid = $('<div class="ws-grid">');
-                    var $in = $('<div>').append($('<div class="ws-label">').text('Input (stdin hoặc file input)'));
-                    var $ex = $('<div>').append($('<div class="ws-label">').text('Kết quả mong đợi (không bắt buộc)'));
+                    var $in = $('<div>').append($('<div class="ws-label">').text({{ _('Input (stdin or input file)')|tojson }}));
+                    var $ex = $('<div>').append($('<div class="ws-label">').text({{ _('Expected output (optional)')|tojson }}));
                     if (cur.locked) {
                         $in.append($('<pre class="ws-box">').text(cur.input));
                         $ex.append($('<pre class="ws-box">').text(cur.expected));
                     } else {
-                        $in.append($('<textarea class="ws-box" aria-label="Input của test">').val(cur.input).on('input', function () { cur.input = this.value; saveCustom(); }));
-                        $ex.append($('<textarea class="ws-box" aria-label="Kết quả mong đợi">').val(cur.expected).on('input', function () { cur.expected = this.value; saveCustom(); }));
+                        $in.append($('<textarea class="ws-box">').attr('aria-label', {{ _('Test input')|tojson }}).val(cur.input).on('input', function () { cur.input = this.value; saveCustom(); }));
+                        $ex.append($('<textarea class="ws-box">').attr('aria-label', {{ _('Expected output')|tojson }}).val(cur.expected).on('input', function () { cur.expected = this.value; saveCustom(); }));
                     }
                     $body.append($grid.append($in, $ex));
                 } else {
                     var r = results[cur.id];
                     if (runInfo && runInfo.error) {
-                        $body.append($('<div class="ws-verdict">').append($('<b class="bad">').text('Không chạy được')));
+                        $body.append($('<div class="ws-verdict">').append($('<b class="bad">').text({{ _('Could not run')|tojson }})));
                         $body.append($('<div class="ws-err">').text(runInfo.error));
                     } else if (runInfo && runInfo.compile_error) {
-                        $body.append($('<div class="ws-verdict">').append($('<b class="bad">').text('Lỗi biên dịch')));
+                        $body.append($('<div class="ws-verdict">').append($('<b class="bad">').text({{ _('Compilation error')|tojson }})));
                         $body.append($('<div class="ws-err">').text(runInfo.compile_error));
                     } else if (!r) {
-                        $body.append($('<div class="ws-empty">').text('Bạn cần chạy code trước.'));
+                        $body.append($('<div class="ws-empty">').text({{ _('Run your code first.')|tojson }}));
                     } else {
                         var v = verdict(cur, r);
                         var $v = $('<div class="ws-verdict">').append($('<b>').addClass(v.cls).text(v.text));
-                        if (r.status !== 'SKIP') $v.append($('<span>').text(Math.round(r.time * 1000) + ' ms · ' + (r.memory / 1024).toFixed(1) + ' MB'));
+                        if (r.status !== 'SKIP') $v.append($('<span>').text(Math.round(r.time * 1000) + ' ms' + (r.memory ? ' · ' + (r.memory / 1024).toFixed(1) + ' MB' : '')));
                         if (runInfo.mode === 'file') {
                             var parts = [];
-                            if (runInfo.input_file) parts.push('đọc ' + runInfo.input_file);
-                            if (runInfo.output_file) parts.push('ghi ' + runInfo.output_file);
-                            $v.append($('<span>').text('Đã nhận file: ' + parts.join(', ')));
+                            if (runInfo.input_file) parts.push({{ _('reads')|tojson }} + ' ' + runInfo.input_file);
+                            if (runInfo.output_file) parts.push({{ _('writes')|tojson }} + ' ' + runInfo.output_file);
+                            $v.append($('<span>').text({{ _('Files received')|tojson }} + ': ' + parts.join(', ')));
                         } else {
-                            $v.append($('<span>').text('Nhập xuất chuẩn (stdin/stdout)'));
+                            $v.append($('<span>').text({{ _('Standard input/output (stdin/stdout)')|tojson }}));
                         }
                         $body.append($v);
                         var $grid = $('<div class="ws-grid">');
                         $grid.append($('<div>').append($('<div class="ws-label">').text('Input'), $('<pre class="ws-box">').text(cur.input)));
-                        $grid.append($('<div>').append($('<div class="ws-label">').text('Kết quả của bạn' + (r.truncated ? ' (đã cắt bớt)' : '')), $('<pre class="ws-box">').text(r.stdout)));
-                        $grid.append($('<div>').append($('<div class="ws-label">').text('Mong đợi'), $('<pre class="ws-box">').text($.trim(cur.expected) ? cur.expected : '(không đặt)')));
+                        $grid.append($('<div>').append($('<div class="ws-label">').text({{ _('Your output')|tojson }} + (r.truncated ? ' (' + {{ _('truncated')|tojson }} + ')' : '')), $('<pre class="ws-box">').text(r.stdout)));
+                        $grid.append($('<div>').append($('<div class="ws-label">').text({{ _('Expected')|tojson }}), $('<pre class="ws-box">').text($.trim(cur.expected) ? cur.expected : {{ _('(not set)')|tojson }})));
                         $body.append($grid);
-                        if (r.stderr) $body.append($('<div class="ws-label" style="margin-top:10px">').text('Thông báo lỗi'), $('<div class="ws-err">').text(r.stderr));
+                        if (r.stderr) $body.append($('<div class="ws-label" style="margin-top:10px">').text({{ _('Error message')|tojson }}), $('<div class="ws-err">').text(r.stderr));
                     }
                 }
             }
@@ -441,19 +469,30 @@
             $('#ws-run').on('click', function () {
                 if (busy) return;
                 var key = langKey();
-                if (runKeys.indexOf(key) < 0) { fail('Ngôn ngữ này chưa hỗ trợ chạy thử, bạn vẫn nộp bài bình thường.'); return; }
+                var local = key === 'SCRATCH' && window.cbnScratchRunTests;   // Scratch: chạy ngay trong trình duyệt (không có mã nguồn chữ)
+                if (!local && runKeys.indexOf(key) < 0) { fail({{ _('This language does not support test runs; you can still submit normally.')|tojson }}); return; }
                 var tests = allTests().filter(function (t) { return t.locked || $.trim(t.input) !== ''; });
-                if (!tests.length) { fail('Chưa có test nào có dữ liệu để chạy.'); return; }
-                var src = source();
-                if (!$.trim(src)) { fail('Chưa có code để chạy.'); return; }
+                if (!tests.length) { fail({{ _('No test has data to run.')|tojson }}); return; }
+                var src = local ? '' : source();
+                if (!local && !$.trim(src)) { fail({{ _('There is no code to run.')|tojson }}); return; }
                 busy = true;
-                var $btn = $(this).prop('disabled', true).text('Đang chạy...');
-                $.ajax({
-                    url: runUrl, type: 'POST', contentType: 'application/json', timeout: 60000,
-                    headers: {'X-CSRFToken': csrf},
-                    data: JSON.stringify({language: $('#id_language').val(), source: src,
-                                          tests: tests.map(function (t) { return {input: t.input}; })})
-                }).done(function (reply) {
+                var $btn = $(this).prop('disabled', true).text({{ _('Running...')|tojson }});
+                var req;
+                if (local) {
+                    var dfd = $.Deferred();
+                    window.cbnScratchRunTests(tests.map(function (t) { return t.input; }), Math.max(3000, 1500 * {{ problem.time_limit|float }}))
+                        .then(function (reply) { dfd.resolve(reply); },
+                              function (err) { dfd.reject({responseJSON: {message: String(err && err.message) === 'not-ready' ? {{ _('The Scratch editor is not ready yet. Wait a moment, or upload a .sb3 file.')|tojson }} : {{ _('Cannot run right now, please try again later.')|tojson }}}}); });
+                    req = dfd.promise();
+                } else {
+                    req = $.ajax({
+                        url: runUrl, type: 'POST', contentType: 'application/json', timeout: 60000,
+                        headers: {'X-CSRFToken': csrf},
+                        data: JSON.stringify({language: $('#id_language').val(), source: src,
+                                              tests: tests.map(function (t) { return {input: t.input}; })})
+                    });
+                }
+                req.done(function (reply) {
                     runInfo = reply; results = {};
                     (reply.results || []).forEach(function (r, i) { results[tests[i].id] = r; });
                     view = 'result';
@@ -461,62 +500,117 @@
                     render();
                 }).fail(function (xhr) {
                     var msg = xhr.responseJSON && xhr.responseJSON.message;
-                    fail(msg || 'Không chạy thử được lúc này, thử lại sau.');
+                    fail(msg || {{ _('Cannot run right now, please try again later.')|tojson }});
                 }).always(function () {
                     busy = false;
-                    $btn.prop('disabled', false).html('&#9654; Chạy thử');
+                    $btn.prop('disabled', false).html('&#9654; ' + $('<i>').text({{ _('Test run')|tojson }}).html());
                 });
             });
 
-            // ---- language picker: C++, C, Python, Pascal (+ "Khác" for the rest) --------------------------
+            // ---- language picker: nút họ ngôn ngữ (chuyển nhanh) + MỘT nút hiện ngôn ngữ đang chọn, bấm mở danh sách gom theo họ ----
+            // order: thứ tự trong danh sách (mới nhất trước); prefer: bản được chọn khi bấm nút họ; pill: có nút họ riêng
             var FAMILIES = [
-                {id: 'cpp', label: 'C++', test: /^CPP/, prefer: ['CPP17', 'CPP20', 'CPP14', 'CPP11', 'CPP03']},
-                {id: 'c', label: 'C', test: /^C(11)?$/, prefer: ['C11', 'C']},
-                {id: 'py', label: 'Python', test: /^PY/, prefer: ['PY3', 'PYPY3', 'PYPY', 'PY2']},
-                {id: 'pas', label: 'Pascal', test: /^PAS$/, prefer: ['PAS']}
+                {id: 'cpp', label: 'C++', pill: true, test: /^CPP/, prefer: ['CPP17', 'CPP20', 'CPP14', 'CPP11', 'CPP03'],
+                 order: ['CPP20', 'CPP17', 'CPP14', 'CPP11', 'CPP03', 'CPPTHEMIS']},
+                {id: 'c', label: 'C', pill: true, test: /^C(11)?$/, prefer: ['C11', 'C'], order: ['C11', 'C']},
+                {id: 'py', label: 'Python', pill: true, test: /^PY/, prefer: ['PY3', 'PYPY3', 'PYPY', 'PY2'], order: ['PY3', 'PYPY3', 'PYPY', 'PY2']},
+                {id: 'pas', label: 'Pascal', pill: true, test: /^PAS/, prefer: ['PAS', 'PASTHEMIS'], order: ['PAS', 'PASTHEMIS']},
+                {id: 'java', label: 'Java', pill: true, test: /^JAVA/, prefer: ['JAVA', 'JAVA8'], order: ['JAVA', 'JAVA8']},
+                {id: 'kotlin', label: 'Kotlin', pill: false, test: /^KOTLIN$/, prefer: ['KOTLIN'], order: ['KOTLIN']},
+                {id: 'go', label: 'Go', pill: false, test: /^GO$/, prefer: ['GO'], order: ['GO']},
+                {id: 'scratch', label: 'Scratch', pill: false, test: /^SCRATCH$/, prefer: ['SCRATCH'], order: ['SCRATCH']},
+                {id: 'other', label: {{ _('Other')|tojson }}, pill: false, test: /^$/, prefer: [], order: []}
             ];
             var $sel = $('#id_language');
             var langs = $sel.find('option').map(function () {
-                return {id: String(this.value), key: String($(this).data('key')), name: $(this).data('name') || $(this).text()};
+                var $o = $(this);
+                return {id: String(this.value), key: String($o.data('key')), name: $o.data('name') || $o.text(),
+                        info: $o.attr('data-judge-info') || '', file: $o.attr('data-fileonly') === 'True'};
             }).get();
-            function familyOf(l) {
-                for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].test.test(l.key)) return FAMILIES[i].id;
-                return 'other';
+            function famOf(l) {
+                for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].test.test(l.key)) return FAMILIES[i];
+                return FAMILIES[FAMILIES.length - 1];
+            }
+            function byOrder(f) {
+                return langs.filter(function (l) { return famOf(l) === f; }).sort(function (x, y) {
+                    var a = f.order.indexOf(x.key), b = f.order.indexOf(y.key);
+                    return (a < 0 ? 99 : a) - (b < 0 ? 99 : b);
+                });
             }
             var $picker = $('<div class="ws-langs">');
+            var $menu = null, $menuBtn = null;
             function setLang(id) { $sel.val(id).trigger('change'); }
-            function renderPicker() {
-                var cur = langs.filter(function (l) { return l.id === String($sel.val()); })[0] || langs[0];
-                var curFam = cur ? familyOf(cur) : 'cpp';
-                $picker.empty();
-                var $seg = $('<div class="ws-seg" role="radiogroup" aria-label="Ngôn ngữ">');
+            function closeMenu(refocus) {
+                if (!$menu) return;
+                $menu.remove(); $menu = null;
+                $(document).off('.wslang');
+                if ($menuBtn) { $menuBtn.attr('aria-expanded', 'false'); if (refocus) $menuBtn.focus(); }
+            }
+            function openMenu($btn, cur) {
+                closeMenu(false);
+                $menuBtn = $btn.attr('aria-expanded', 'true');
+                $menu = $('<div class="ws-langmenu" role="menu">').attr('aria-label', {{ _('Choose language')|tojson }});
                 FAMILIES.forEach(function (f) {
-                    var members = langs.filter(function (l) { return familyOf(l) === f.id; });
+                    var items = byOrder(f);
+                    if (!items.length) return;
+                    $menu.append($('<div class="ws-lm-h" role="presentation">').text(f.label));
+                    items.forEach(function (l) {
+                        var $i = $('<button type="button" class="ws-lm-i" role="menuitemradio">').attr('aria-checked', l.id === cur.id ? 'true' : 'false')
+                            .append($('<span>').text(l.name));
+                        var extra = (l.file ? {{ _('file submission')|tojson }} : '') + (l.file && l.info ? ' · ' : '') + l.info;
+                        if (extra) $i.append($('<small>').text(extra));
+                        $i.on('click', function () { closeMenu(false); if (l.id !== cur.id) setLang(l.id); if (window.ace_source && window.ace_source.focus) window.ace_source.focus(); });
+                        $menu.append($i);
+                    });
+                });
+                $('body').append($menu);
+                var r = $btn[0].getBoundingClientRect(), mh = $menu.outerHeight(), room = window.innerHeight - r.bottom - 12;
+                var top = mh <= room || room >= r.top - 12 ? r.bottom + 6 : Math.max(8, r.top - 6 - mh);
+                $menu.css({left: Math.max(8, Math.min(r.left, window.innerWidth - $menu.outerWidth() - 8)) + 'px', top: top + 'px'});
+                if (top + mh > window.innerHeight - 8) $menu.css('max-height', Math.max(160, window.innerHeight - top - 12) + 'px');
+                var $checked = $menu.find('[aria-checked="true"]').first();
+                ($checked.length ? $checked : $menu.find('.ws-lm-i').first()).focus();
+                if ($checked.length && $checked.position().top > $menu.innerHeight() - 60) $menu.scrollTop($checked.position().top - $menu.innerHeight() / 2);
+                $(document).on('mousedown.wslang', function (e) { if (!$(e.target).closest('.ws-langmenu, .ws-langbtn').length) closeMenu(false); })
+                    .on('keydown.wslang', function (e) {
+                        if (!$menu) return;
+                        var $all = $menu.find('.ws-lm-i'), at = $all.index(document.activeElement);
+                        if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+                        else if (e.key === 'Tab') closeMenu(false);
+                        else if (e.key === 'ArrowDown') { e.preventDefault(); $all.eq(Math.min($all.length - 1, at + 1)).focus(); }
+                        else if (e.key === 'ArrowUp') { e.preventDefault(); $all.eq(Math.max(0, at - 1)).focus(); }
+                        else if (e.key === 'Home') { e.preventDefault(); $all.first().focus(); }
+                        else if (e.key === 'End') { e.preventDefault(); $all.last().focus(); }
+                    });
+                $(window).one('resize.wslang', function () { closeMenu(false); });
+            }
+            function renderPicker() {
+                closeMenu(false);
+                var cur = langs.filter(function (l) { return l.id === String($sel.val()); })[0] || langs[0];
+                var curFam = cur ? famOf(cur) : FAMILIES[0];
+                $picker.empty();
+                var $seg = $('<div class="ws-seg" role="radiogroup">').attr('aria-label', {{ _('Language family')|tojson }});
+                FAMILIES.forEach(function (f) {
+                    if (!f.pill) return;
+                    var members = byOrder(f);
                     if (!members.length) return;
-                    var $b = $('<button type="button" role="radio">').text(f.label).attr('aria-checked', curFam === f.id ? 'true' : 'false');
+                    var $b = $('<button type="button" role="radio">').text(f.label).attr('aria-checked', curFam === f ? 'true' : 'false');
                     $b.on('click', function () {
-                        if (curFam === f.id) return;
+                        if (curFam === f) return;
                         var pick = null;
                         for (var i = 0; i < f.prefer.length && !pick; i++) pick = members.filter(function (m) { return m.key === f.prefer[i]; })[0];
                         setLang((pick || members[0]).id);
                     });
                     $seg.append($b);
                 });
-                $picker.append($seg);
-                var group = langs.filter(function (l) { return familyOf(l) === curFam; });
-                if (curFam !== 'other' && group.length > 1) {
-                    var $v = $('<select class="ws-ver" aria-label="Phiên bản">');
-                    group.forEach(function (l) { $v.append($('<option>').val(l.id).text(l.name)); });
-                    $v.val(cur.id).on('change', function () { setLang(this.value); });
-                    $picker.append($v);
-                }
-                var others = langs.filter(function (l) { return familyOf(l) === 'other'; });
-                if (others.length) {
-                    var $o = $('<select class="ws-ver" aria-label="Ngôn ngữ khác">').append($('<option value="">Khác...</option>'));
-                    others.forEach(function (l) { $o.append($('<option>').val(l.id).text(l.name)); });
-                    if (curFam === 'other') $o.val(cur.id);
-                    $o.on('change', function () { if (this.value) setLang(this.value); });
-                    $picker.append($o);
+                if ($seg.children().length) $picker.append($seg);
+                if (cur) {
+                    var $btn = $('<button type="button" class="ws-langbtn" aria-haspopup="menu" aria-expanded="false">')
+                        .attr('title', {{ _('Choose language / version')|tojson }} + (cur.info ? ' (' + cur.info + ')' : ''))
+                        .append($('<span>').text(cur.name), $('<i class="ws-caret" aria-hidden="true">'));
+                    $btn.on('click', function () { if ($menu) closeMenu(false); else openMenu($btn, cur); })
+                        .on('keydown', function (e) { if (e.key === 'ArrowDown' && !$menu) { e.preventDefault(); e.stopPropagation(); openMenu($btn, cur); } });
+                    $picker.append($btn);
                 }
             }
             $('#language').prepend($picker);
@@ -609,7 +703,7 @@
                                        tabSize: 4, useSoftTabs: true, showPrintMargin: false});
                     var mine = {getCompletions: function (ed, session, pos, prefix, cb) { cb(null, hintItems()); }};
                     editor.completers = [mine, lt.keyWordCompleter, lt.textCompleter];
-                    editor.setFontSize(15);
+                    if (window.cbApplyEditorFont) window.cbApplyEditorFont(editor, 15); else editor.setFontSize(15);
                 }
                 if (ace.config && ace.config.loadModule) ace.config.loadModule('ace/ext/language_tools', go);
                 else go();
@@ -631,7 +725,7 @@
     <div id="ws">
         <div class="ws-actions" id="ws-actions">
             {% if request.user.is_authenticated and form and not no_judges and has_test_data %}
-                <button type="button" id="ws-run" class="ws-btn run">&#9654; Chạy thử</button>
+                <button type="button" id="ws-run" class="ws-btn run">&#9654; {{ _('Test run') }}</button>
                 {% if request.in_contest and submission_limit and not submissions_left %}
                     <button type="button" class="ws-btn go" disabled>{{ _('Submit solution') }}</button>
                 {% else %}
@@ -644,18 +738,21 @@
         </div>
 
         <div class="ws-main">
-            <section class="ws-card ws-left" aria-label="Đề bài">
+            <section class="ws-card ws-left" aria-label="{{ _('Statement') }}">
                 <div class="ws-tabs" role="tablist">
-                    <button type="button" role="tab" data-pane="statement" class="{{ '' if comments_open else 'active' }}">Đề bài</button>
-                    <button type="button" role="tab" data-pane="comments" class="{{ 'active' if comments_open else '' }}">Thảo luận</button>
+                    <button type="button" role="tab" data-pane="statement" class="{{ '' if comments_open else 'active' }}">{{ _('Statement') }}</button>
+                    <button type="button" role="tab" data-pane="comments" class="{{ 'active' if comments_open else '' }}">{{ _('Discussion') }}</button>
                     {% if request.user.is_authenticated and has_submissions and not (request.in_contest and contest_problem) %}
                         <a href="{{ url('user_submissions', problem.code, request.user.username) }}">{{ _('My submissions') }}</a>
                     {% endif %}
                     {% if (editorial and editorial.is_accessible_by(request.user)) and not request.in_contest %}
-                        <a href="{{ url('problem_editorial', problem.code) }}">Lời giải</a>
+                        <a href="{{ url('problem_editorial', problem.code) }}">{{ _('Editorial') }}</a>
                     {% endif %}
                     <span class="ws-spacer"></span>
-                    <button type="button" id="ws-reset-layout" class="ws-btn ghost" title="Đưa các khung về kích thước mặc định">Đặt lại khung</button>
+                    <span class="ws-tab-end">
+                        {% if switch_ui_url %}<a href="{{ switch_ui_url }}" id="ws-classic" class="ws-btn ghost" title="{{ _('Switch to the classic VNOJ layout') }}">{{ _('VNOJ classic') }}</a>{% endif %}
+                        <button type="button" id="ws-reset-layout" class="ws-btn ghost" title="{{ _('Restore panels to default size') }}">{{ _('Reset layout') }}</button>
+                    </span>
                 </div>
                 <div id="pane-statement" class="ws-pane {{ '' if comments_open else 'active' }} content-description screen">
                     <div class="ws-crumb"><a href="{{ url('problem_list') }}">{{ _('Problems') }}</a> / <span class="ws-code">{{ problem.code }}</span></div>
@@ -675,6 +772,7 @@
                     </div>
                     <iframe name="raw_problem" id="raw_problem" style="visibility: hidden; width: 0; height: 0; position: absolute; left: -999em"></iframe>
                     {% include "problem/problem-detail.html" %}
+                    {% include "problem/hints.html" %}
                     {% if request.user.is_authenticated and not request.profile.mute %}
                         <a href="{{ url('new_problem_ticket', problem.code) }}" class="button clarify" style="background: orange; margin-top: 12px; display: inline-block">{{ _('Request clarification') }}</a>
                     {% endif %}
@@ -710,7 +808,7 @@
                     {% endif %}
                     {% if can_edit_problem or problem.is_subs_manageable_by(request.user) %}
                         <details class="ws-manage">
-                            <summary>Quản lý</summary>
+                            <summary>{{ _('Manage') }}</summary>
                             <div>
                                 {% if can_edit_problem %}
                                     <a href="{{ url('problem_ticket_list', problem.code) }}">{{ _('Manage tickets') }}{% if num_open_tickets %} ({{ num_open_tickets }}){% endif %}</a>
@@ -736,20 +834,20 @@
                 </div>
             </section>
 
-            <div class="ws-gutter v" id="ws-gv" role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng" title="Kéo để đổi độ rộng, bấm đúp để đặt lại"></div>
+            <div class="ws-gutter v" id="ws-gv" role="separator" aria-orientation="vertical" aria-label="{{ _('Drag to resize width') }}" title="{{ _('Drag to resize width, double-click to reset') }}"></div>
             <div class="ws-right">
                 {% if request.user.is_authenticated and form %}
-                    <section class="ws-card ws-editor" aria-label="Soạn code">
+                    <section class="ws-card ws-editor" aria-label="{{ _('Code editor') }}">
                         <div class="ws-card-body">
                             {% include "problem/submit-form.html" %}
                         </div>
                     </section>
                     {% if not no_judges and has_test_data %}
-                        <div class="ws-gutter h" id="ws-gh" role="separator" aria-orientation="horizontal" aria-label="Kéo để đổi độ cao" title="Kéo để đổi độ cao, bấm đúp để đặt lại"></div>
-                        <section class="ws-card ws-console" aria-label="Chạy thử">
+                        <div class="ws-gutter h" id="ws-gh" role="separator" aria-orientation="horizontal" aria-label="{{ _('Drag to resize height') }}" title="{{ _('Drag to resize height, double-click to reset') }}"></div>
+                        <section class="ws-card ws-console" aria-label="{{ _('Test run') }}">
                             <div class="ws-tabs" role="tablist">
                                 <button type="button" role="tab" id="ws-tab-case" class="active">Test</button>
-                                <button type="button" role="tab" id="ws-tab-result">Kết quả</button>
+                                <button type="button" role="tab" id="ws-tab-result">{{ _('Test result') }}</button>
                                 <span class="ws-spacer"></span>
                                 <span id="ws-count" style="font-size: 12.5px; font-weight: 700; color: var(--ws-muted); padding-right: 8px"></span>
                             </div>
@@ -760,9 +858,9 @@
                         </section>
                     {% endif %}
                 {% else %}
-                    <section class="ws-card" style="flex: 1 1 0" aria-label="Đăng nhập">
+                    <section class="ws-card" style="flex: 1 1 0" aria-label="{{ _('Log in') }}">
                         <div class="ws-login">
-                            <p>Đăng nhập để chạy thử và nộp bài.</p>
+                            <p>{{ _('Log in to test-run and submit your solution.') }}</p>
                             <a class="ws-btn go" style="display: inline-block; text-decoration: none; line-height: 20px" href="{{ url('auth_login') }}?next={{ request.path|urlencode }}">{{ _('Log in') }}</a>
                         </div>
                     </section>

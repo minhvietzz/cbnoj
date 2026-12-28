@@ -1216,3 +1216,62 @@ body.cbn-ui #ws .ws-manage > div a:hover { color: var(--c-blue); }
 // "Request clarification" button: flat outline instead of orange pill
 body.cbn-ui a.button.clarify { background: transparent !important; color: var(--c-ink) !important; border: 1px solid var(--c-input); border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; box-shadow: none; }
 body.cbn-ui a.button.clarify:hover { background: var(--c-ink) !important; color: var(--c-card) !important; border-color: var(--c-ink); }
+
+// ---- stand-alone /problem/<code>/submit page: a full-width card, not a 640px bare form ------------------------------
+body.cbn-ui .pd-submit-page { max-width: 1100px; }
+body.cbn-ui .pd-submit-page .pd-sub-h { padding: 14px 20px; }
+body.cbn-ui .pd-submit-page .pd-sub-h h2 { font-size: 16px; }
+body.cbn-ui .pd-submit-page .pd-sub-f { padding: 14px 20px; }
+body.cbn-ui .pd-submit-page #file-submit { padding: 20px; }
+body.cbn-ui .pd-submit-page .pd-sub-msg { padding: 20px; }
+@media (max-width: 600px) {
+    body.cbn-ui .pd-submit-page .pd-sub-h { flex-wrap: wrap; }
+    body.cbn-ui .pd-submit-page .pd-sub-h #language { flex: 1 1 100%; }
+    body.cbn-ui .pd-submit-page .pd-sub-h .select2-container { max-width: none; width: 100% !important; }
+    body.cbn-ui .pd-submit-page .pd-sub-f { padding: 12px 14px; }
+    body.cbn-ui .pd-submit-page .pd-sub-f .bp-btn { flex: 1 1 auto; }
+}
+
+// stand-alone submit page: the Ace widget uses a light theme here, so the frame follows the page colours
+body.cbn-ui .pd-submit-page .django-ace-editor { background: var(--c-card); }
+body.cbn-ui .pd-submit-page .django-ace-editor .django-ace-toolbar {
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--c-line);
+    background: var(--c-soft);
+}
+body.cbn-ui .pd-submit-page .django-ace-editor .django-ace-toolbar a { color: var(--c-mute); }
+body.cbn-ui main#content:has(.pd-submit-page) > h2 a { color: var(--c-ink); }
+body.cbn-ui main#content:has(.pd-submit-page) > h2 a:hover { color: var(--c-blue); }
+body.cbn-ui #content-body:has(> .pd-submit-page) { padding-top: 0; }
+
+// classic (VNOJ) problem page: tidy title bar - title on its own row, actions on a row of equal-height buttons
+body.cbn-ui .problem-title {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 10px;
+    margin: 0 0 6px;
+    padding-top: 26px;
+}
+body.cbn-ui .problem-title > a:first-child:not(.view-pdf) { flex: none; font-size: 22px; }
+body.cbn-ui .problem-title h2 {
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+    margin: 0;
+    color: var(--c-ink);
+    overflow-wrap: anywhere;
+}
+body.cbn-ui .problem-title .organization-tags { flex: none; }
+body.cbn-ui .problem-title .spacer { flex: 1 1 0; min-width: 0; }
+body.cbn-ui .problem-title .view-pdf, body.cbn-ui .problem-title .button {
+    flex: none;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    margin: 0 !important;
+    padding: 0 14px;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+}
+body.cbn-ui #content-right:has(.info-float) { padding-top: 0; }

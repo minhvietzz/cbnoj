@@ -40,15 +40,7 @@
 <div class="auth-page neo-flat">
     <div class="auth-wrap auth-narrow">
         {% if CBN_UI %}
-        <section class="auth-brand auth-brand-steps">
-            <a class="auth-logo" href="{{ url('home') }}"><img class="auth-logo-mark" src="{{ static('icons/logo-white.svg') }}" alt="{{ SITE_NAME }}"></a>
-            <h2>{{ _('Create an account, then join your class.') }}</h2>
-            <ol class="auth-steps">
-                <li><span>1</span><span>{{ _('Sign up with your email or Google.') }}</span></li>
-                <li><span>2</span><span>{{ _('Fill in your username and class in the sheet your teacher sent.') }}</span></li>
-                <li><span>3</span><span>{{ _('Your teacher adds you to the class; assignments appear in My classes.') }}</span></li>
-            </ol>
-        </section>
+        {% include "registration/auth_brand_art.html" %}
         {% endif %}
         <section class="auth-main"{% if not CBN_UI %} style="flex-basis:100%"{% endif %}>
             <div>
@@ -149,9 +141,17 @@
 </div>
 
         <div class="map-wrap">
+            <div class="map-head">
+                <span>{{ _('Click the place on the map closest to you.') }}</span>
+                <button type="button" class="map-vn" data-tz="Asia/Ho_Chi_Minh">{{ _('Vietnam (UTC+7)') }}</button>
+            </div>
             <div class="map-inset">
                 <div class="map-axis-x"></div>
                 <div class="map-axis-y"></div>
+            </div>
+            <div class="map-foot">
+                <span>{{ _('Selected:') }} <b class="map-sel-name"></b></span>
+                <button type="button" class="map-done">{{ _('Done') }}</button>
             </div>
         </div>
 {% endblock %}

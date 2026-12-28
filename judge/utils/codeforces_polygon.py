@@ -807,6 +807,8 @@ class PolygonImporter:
                 else:
                     site_language = self.config.get('polygon_to_site_language_map', {}).get(language, None)
                     if site_language not in choices:
+                        if self.config.get('skip_unmapped_languages'):
+                            continue   # direct Polygon import: languages with no site counterpart are dropped
                         raise ImportPolygonError(f'invalid site language for {language}')
 
                 self.meta['translations'].append({

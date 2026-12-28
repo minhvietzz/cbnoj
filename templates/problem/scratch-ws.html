@@ -1,0 +1,180 @@
+{# (JS thuần, được include BÊN TRONG thẻ <script> của problem-ws.html; không được chứa thẻ HTML) Trình soạn Scratch (TurboWarp tự host ở /scratch/) nhúng trong trang bài tập khi chọn ngôn ngữ Scratch.
+   Cầu nối postMessage: scratch/cbn-bridge.js. Khi nộp, trình soạn xuất .sb3 và gắn vào ô tệp của form. #}
+    (function () {
+        var $sel = $('#id_language');
+        $('<style>').text("#ws.cbn-scratch-mode .ws-editor #editor, #ws.cbn-scratch-mode .ws-editor #file-submit { display: none !important; }\n    #cbn-scratch { flex: 1 1 0; min-height: 0; display: none; flex-direction: column; background: var(--ws-panel, #fff); position: relative; }\n    #ws.cbn-scratch-mode #cbn-scratch { display: flex; }\n    #cbn-scratch .cbn-sc-stage { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; }\n    #cbn-scratch iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; background: #fff; transform-origin: 0 0; }\n    #cbn-scratch .cbn-sc-rot { display: none; }\n    @media (max-width: 700px) and (orientation: portrait) { #cbn-scratch .cbn-sc-rot { display: inline; font-weight: 700; } #cbn-scratch:not(.full) { min-height: 430px; } }\n    #cbn-scratch .cbn-sc-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--ws-muted, #666); background: var(--ws-panel, #fff); pointer-events: none; transition: opacity .3s; }\n    #cbn-scratch.ready .cbn-sc-load { opacity: 0; }\n    #cbn-scratch .cbn-sc-foot { padding: 4px 12px; font-size: 11.5px; color: var(--ws-muted, #666); background: var(--ws-bar, #f4f4f8); border-top: 1px solid var(--ws-line, #ddd); display: flex; gap: 10px; flex-wrap: wrap; }\n    #cbn-scratch .cbn-sc-foot a { color: inherit; text-decoration: underline; }\n    #cbn-scratch.full { position: fixed; inset: 0; z-index: 1500; background: #fff; }\n    #cbn-scratch .cbn-sc-foot .cbn-sc-sp { flex: 1 1 auto; }\n    #cbn-scratch .cbn-sc-foot button { font: inherit; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 7px; border: 1px solid #aab; background: #fff !important; color: #1a1a2e !important; cursor: pointer; }\n    #cbn-scratch .cbn-sc-foot button.go { background: #1d3cbf !important; border-color: #1d3cbf; color: #fff !important; display: none; }\n    #cbn-scratch.full .cbn-sc-foot button.go { display: inline-block; }").appendTo('head');
+
+        var $ws = $('#ws'), $wrap = $('#submit-wrapper');
+        if (!$sel.length || !$wrap.length) return;
+        var SRC = '/scratch/editor.html';
+        var DRAFT = 'ws:scratch:' + {{ problem.code|tojson }};
+        var panel = null, frame = null, ready = false, pending = {}, seq = 0, saveTimer = null, restored = false, pendingBuf = null;
+        var $submitBtn = $('#ws-submit'), submitLabel = $submitBtn.text();
+
+        function isScratch() { return String($sel.find('option:selected').data('key')) === 'SCRATCH'; }
+        function toast(msg) {
+            var $t = $('<div role="status">').text(msg).css({position: 'fixed', left: '50%', bottom: '28px', transform: 'translateX(-50%)', zIndex: 2000, background: '#0f1a44', color: '#fff', padding: '9px 16px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', boxShadow: '0 6px 20px rgba(0,0,0,.25)'});
+            $('body').append($t); setTimeout(function () { $t.fadeOut(300, function () { $t.remove(); }); }, 3500);
+        }
+        function send(msg, transfer) {
+            if (!frame || !frame.contentWindow) return false;
+            msg.cbn = 1; frame.contentWindow.postMessage(msg, '*', transfer || []); return true;
+        }
+        function call(type, extra, transfer, timeout) {
+            return new Promise(function (resolve, reject) {
+                var id = ++seq;
+                pending[id] = {resolve: resolve, reject: reject};
+                setTimeout(function () { if (pending[id]) { delete pending[id]; reject(new Error('timeout')); } }, timeout || 20000);
+                if (!send($.extend({type: type, id: id}, extra), transfer)) { delete pending[id]; reject(new Error('no-frame')); }
+            });
+        }
+        function b64(buf) {
+            var s = '', u = new Uint8Array(buf), CH = 0x8000;
+            for (var i = 0; i < u.length; i += CH) s += String.fromCharCode.apply(null, u.subarray(i, i + CH));
+            return btoa(s);
+        }
+        function unb64(s) {
+            var bin = atob(s), u = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+            return u.buffer;
+        }
+        function saveDraft() {
+            if (!ready) return;
+            call('export').then(function (m) {
+                if (m.buffer.byteLength < 3 * 1024 * 1024) { try { localStorage.setItem(DRAFT, b64(m.buffer)); } catch (e) { /* đầy bộ nhớ */ } }
+            }).catch(function () { /* bỏ qua */ });
+        }
+        window.addEventListener('message', function (e) {
+            var m = e.data;
+            if (!frame || e.source !== frame.contentWindow || !m || m.cbn !== 1) return;
+            if (m.type === 'ready') {
+                ready = true; $(panel).addClass('ready');
+                if (pendingBuf) {
+                    var pb = pendingBuf; pendingBuf = null; restored = true;
+                    loadBuffer(pb);
+                } else if (!restored) {
+                    restored = true;
+                    var d = null; try { d = localStorage.getItem(DRAFT); } catch (err) { /* không có localStorage */ }
+                    if (d) {
+                        try { call('load', {buffer: unb64(d)}).then(function (r) { if (r.ok) toast({{ _('Restored your last Scratch draft for this problem.')|tojson }}); }); } catch (err) { /* bản nháp hỏng */ }
+                    }
+                }
+            } else if (m.type === 'changed') {
+                clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 8000);
+            } else if (m.id && pending[m.id]) {
+                var p = pending[m.id]; delete pending[m.id];
+                if (m.type === 'error') p.reject(new Error(m.message)); else p.resolve(m);
+            }
+        });
+        function toggleFull(force) {
+            if (!panel) return;
+            var on = typeof force === 'boolean' ? force : !$(panel).hasClass('full');
+            $(panel).toggleClass('full', on);
+            $(panel).find('.cbn-sc-full').text(on ? {{ _('Back to the problem')|tojson }} : {{ _('Expand editor')|tojson }});
+        }
+        $(document).on('keydown', function (e) { if (e.key === 'Escape' && panel && $(panel).hasClass('full')) toggleFull(false); });
+        function build() {
+            if (panel) return;
+            var theme = $('body').attr('data-theme');
+            var src = SRC + (theme === 'dark' || theme === 'light' ? '?cbn_theme=' + theme : '');
+            panel = $('<div id="cbn-scratch">').append(
+                $('<div class="cbn-sc-stage">').append($('<iframe>').attr({title: {{ _('Scratch editor')|tojson }}, src: src, allow: 'fullscreen',
+                    sandbox: 'allow-scripts allow-downloads allow-modals allow-popups allow-pointer-lock allow-forms'})),
+                $('<div class="cbn-sc-load">').text({{ _('Loading the Scratch editor…')|tojson }}),
+                $('<div class="cbn-sc-foot">').append(
+                    $('<span>').text({{ _('Your project is submitted as a .sb3 file when you press Submit.')|tojson }}),
+                    $('<span class="cbn-sc-rot">').text({{ _('Tip: rotate your phone sideways for more room.')|tojson }}),
+                    $('<span>').html('Scratch editor: <a href="https://turbowarp.org/" target="_blank" rel="noopener">TurboWarp</a> (GPL-3.0)'),
+                    $('<span class="cbn-sc-sp">'),
+                    $('<button type="button" class="go">').text({{ _('Submit solution')|tojson }}).on('click', function () { $submitBtn.click(); }),
+                    $('<button type="button" class="cbn-sc-full">').text({{ _('Expand editor')|tojson }}).on('click', function () { toggleFull(); }))
+            )[0];
+            frame = $(panel).find('iframe')[0];
+            $wrap.append(panel);
+            // màn hình hẹp: trình soạn (đã gỡ min-width) chỉ cần ~480px chiều ngang -> thu nhỏ cả khung cho vừa (không cắt sân khấu)
+            var stageEl = $(panel).find('.cbn-sc-stage')[0], MINW = 480;
+            function fit() {
+                var w = stageEl.clientWidth, h = stageEl.clientHeight;
+                if (!w || !h) return;
+                if (w >= MINW) { frame.style.width = '100%'; frame.style.height = '100%'; frame.style.transform = ''; return; }
+                var k = w / MINW;
+                frame.style.width = MINW + 'px'; frame.style.height = Math.round(h / k) + 'px'; frame.style.transform = 'scale(' + k + ')';
+            }
+            if (window.ResizeObserver) new ResizeObserver(fit).observe(stageEl); else $(window).on('resize', fit);
+            fit();
+        }
+        function sync() {
+            var on = isScratch();
+            $ws.toggleClass('cbn-scratch-mode', on);
+            if (on) build();
+        }
+        $sel.on('change', function () { setTimeout(sync, 0); });
+        sync();
+        // chạy thử ngay trong trình duyệt: dùng VM thứ hai không có sân khấu trong iframe (cùng ngữ nghĩa với scratch-run của máy chấm)
+        window.cbnScratchRunTests = function (inputs, limitMs) {
+            if (!ready) return Promise.reject(new Error('not-ready'));
+            return call('run', {inputs: inputs, limitMs: limitMs}, [], limitMs * inputs.length + 20000).then(function (m) {
+                return {results: m.results, mode: 'stdio'};
+            });
+        };
+
+        // một tệp .sb3 chọn từ máy (nút "Tải tệp", Ctrl+O, kéo thả) được nạp vào trình soạn
+        function loadBuffer(buf) {
+            return call('load', {buffer: buf}, [buf], 40000).then(function (r) {
+                toast(r.ok ? {{ _('Opened the file in the Scratch editor.')|tojson }} : {{ _('Could not open this file as a Scratch project.')|tojson }});
+            }).catch(function () { toast({{ _('Could not open this file as a Scratch project.')|tojson }}); });
+        }
+        function takeFile(f) {
+            if (!f) return;
+            if (!/\.sb3$/i.test(f.name)) { toast({{ _('Please choose a .sb3 file.')|tojson }}); return; }
+            var rd = new FileReader();
+            rd.onload = function () {
+                if (ready) loadBuffer(rd.result); else pendingBuf = rd.result;   // trình soạn chưa sẵn sàng: nạp ngay khi xong
+            };
+            rd.readAsArrayBuffer(f);
+        }
+        $('#file_upload').on('change', function () { if (isScratch()) takeFile(this.files && this.files[0]); });
+        // Nút "Tải tệp" mặc định mở ô chọn tệp MÃ NGUỒN (đọc thành chữ, làm hỏng form). Với Scratch phải mở ô .sb3:
+        // dùng pha capture để chạy TRƯỚC trình xử lý có sẵn của trang.
+        var upBtn = document.getElementById('ws-upload');
+        if (upBtn) upBtn.addEventListener('click', function (ev) {
+            if (!isScratch()) return;
+            ev.stopImmediatePropagation(); ev.preventDefault();
+            $('#file_upload')[0].click();
+        }, true);
+        var fsel = document.getElementById('file_select');
+        if (fsel) fsel.addEventListener('change', function (ev) {      // Ctrl+O / kéo thả vào editor chữ
+            if (!isScratch()) return;
+            ev.stopImmediatePropagation();
+            takeFile(fsel.files && fsel.files[0]); fsel.value = '';
+        }, true);
+        function cleanSource() {      // đề phòng ruột tệp nhị phân lọt vào ô mã nguồn (làm form báo lỗi và nhảy về C++)
+            try { if (window.ace_source && ace_source.session) ace_source.session.setValue(''); } catch (e) { /* bỏ qua */ }
+            $('#id_source').val('');
+        }
+
+        // Nộp bài: xuất .sb3 từ trình soạn, gắn vào ô tệp rồi gửi form như thường
+        var btn = $submitBtn[0];
+        if (btn) btn.addEventListener('click', function (ev) {
+            if (!isScratch()) return;
+            ev.stopImmediatePropagation(); ev.preventDefault();
+            var realSubmit = function () { cleanSource(); $('#problem_submit .submit-bar input[type=submit]').click(); };
+            var fileInput = $('#file_upload')[0];
+            if (!ready) {
+                if (fileInput.files && fileInput.files.length) return realSubmit();
+                alert({{ _('The Scratch editor is not ready yet. Wait a moment, or upload a .sb3 file.')|tojson }});
+                return;
+            }
+            $submitBtn.prop('disabled', true).text({{ _('Packing your project…')|tojson }});
+            call('export', {}, [], 40000).then(function (m) {
+                var file = new File([m.buffer], 'project.sb3', {type: 'application/x.scratch.sb3'});
+                var dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files;
+                $submitBtn.prop('disabled', false).text(submitLabel);
+                toggleFull(false);
+                realSubmit();
+            }).catch(function () {
+                $submitBtn.prop('disabled', false).text(submitLabel);
+                alert({{ _('Could not pack the Scratch project. Try again, or save it to your computer and upload the file.')|tojson }});
+            });
+        }, true);
+    })();

@@ -9,5 +9,14 @@
 {% endblock %}
 
 {% block body %}
-    {% include "problem/submit-form.html" %}
+    <div class="bp-wrap pd-submit-page">
+        <section class="bp-card pd-submit">
+            {% include "problem/submit-form.html" %}
+        </section>
+    </div>
+    <script>
+        $(function () {
+            $('.pd-sub-f').prepend($('<button type="button" class="pd-upload" id="pd-upload"></button>').text({{ _('Upload file')|htmltojs }}).on('click', function () { $('#file_select').click(); }));
+        });
+    </script>
 {% endblock %}

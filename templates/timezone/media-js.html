@@ -5,9 +5,26 @@
         $(function () {
             $('#open-map').featherlight({
                 afterOpen: function () {
-                    timezone_picker($('.featherlight-inner .map-inset'), $('#id_timezone'),
+                    var $box = $('.featherlight-inner'), $field = $('#id_timezone');
+                    timezone_picker($box.find('.map-inset'), $field,
                         '{{ static('libs/timezone-map/timezone-picker.json') }}');
-                }
+                    // hiển thị múi giờ đang chọn kèm UTC+x
+                    function label() {
+                        var tz = $field.val(), off = '';
+                        try {
+                            off = new Intl.DateTimeFormat('en', {timeZone: tz, timeZoneName: 'shortOffset'}).formatToParts(new Date())
+                                .filter(function (p) { return p.type === 'timeZoneName'; })[0].value.replace('GMT', 'UTC');
+                        } catch (e) {}
+                        $box.find('.map-sel-name').text((tz || '').replace(/_/g, ' ') + (off ? ' (' + off + ')' : ''));
+                    }
+                    $field.on('change.tzmap', label);
+                    label();
+                    $box.find('.map-vn').on('click', function () {
+                        $field.val($(this).data('tz')).trigger('change');
+                    });
+                    $box.find('.map-done').on('click', function () { $.featherlight.close(); });
+                },
+                afterClose: function () { $('#id_timezone').off('change.tzmap'); }
             });
         });
     </script>

@@ -11,8 +11,8 @@ from django.utils.translation import gettext, gettext_lazy as _, ngettext
 from reversion.admin import VersionAdmin
 
 from judge.admin.utils import AdminFastPaginationMixin
-from judge.models import LanguageLimit, OrganizationProblemTag, Problem, ProblemClarification, ProblemTranslation, \
-    Profile, Solution
+from judge.models import LanguageLimit, OrganizationProblemTag, Problem, ProblemClarification, ProblemHint, \
+    ProblemTranslation, Profile, Solution
 from judge.utils.problem_data import StorageManager
 from judge.utils.views import NoBatchDeleteMixin
 from judge.widgets import AdminHeavySelect2MultipleWidget, AdminHeavySelect2Widget, AdminMartorWidget, \
@@ -114,6 +114,18 @@ class ProblemSolutionInline(admin.StackedInline):
     extra = 0
 
 
+class ProblemHintForm(ModelForm):
+    class Meta:
+        widgets = {'content': AdminMartorWidget(attrs={'data-markdownfy-url': reverse_lazy('comment_preview')})}
+
+
+class ProblemHintInline(admin.StackedInline):
+    model = ProblemHint
+    fields = ('order', 'min_attempts', 'content')
+    form = ProblemHintForm
+    extra = 0
+
+
 class ProblemTranslationForm(ModelForm):
     class Meta:
         widgets = {'description': AdminMartorWidget(attrs={'data-markdownfy-url': reverse_lazy('problem_preview')})}
@@ -155,7 +167,8 @@ class ProblemAdmin(AdminFastPaginationMixin, NoBatchDeleteMixin, VersionAdmin):
     list_display = ['code', 'name', 'show_authors', 'points', 'is_public', 'show_public']
     ordering = ['code']
     search_fields = ('code', 'name', 'authors__user__username', 'curators__user__username')
-    inlines = [LanguageLimitInline, ProblemClarificationInline, ProblemSolutionInline, ProblemTranslationInline]
+    inlines = [LanguageLimitInline, ProblemClarificationInline, ProblemSolutionInline, ProblemHintInline,
+               ProblemTranslationInline]
     actions_on_top = True
     actions_on_bottom = True
     list_filter = ('is_public', ProblemCreatorListFilter)

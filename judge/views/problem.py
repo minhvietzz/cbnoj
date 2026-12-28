@@ -12,7 +12,7 @@ from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, Prefetch, Q, When
 from django.db.utils import ProgrammingError
-from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import get_template
 from django.urls import reverse
@@ -33,9 +33,13 @@ from judge.models import Contest, ContestSubmission, Judge, Language, Problem, P
     ProblemTranslation, ProblemType, RuntimeVersion, Solution, Subject, Submission, SubmissionSource
 from judge.template_context import misc_config
 from judge.utils.codeforces_polygon import ImportPolygonError, PolygonImporter
+from judge.utils.hints import hint_context
 from judge.utils.infinite_paginator import InfinitePaginationMixin
 from judge.utils.opengraph import generate_opengraph
 from judge.utils.pdfoid import PDF_RENDERING_ENABLED, render_pdf
+from judge.utils.polygon_api import PolygonApiError, PolygonClient, default_import_config, fetch_full_package, \
+    is_configured as polygon_configured, lookup as polygon_lookup, package_status as polygon_package_status, \
+    resolve_problem_id
 from judge.utils.problems import hot_problems, user_attempted_ids, \
     user_completed_ids
 from judge.utils.run_service import RUN_LANGUAGES, language_family
@@ -486,11 +490,21 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
     context_object_name = 'problem'
     template_name = 'problem/problem-ws.html'
 
+    def get_problem_ui(self):
+        """'new' = workspace (statement | editor + try-run), 'old' = the stock VNOJ layout.
+        Order: ?ui= in the URL (this visit only), then the user's saved choice, then the workspace."""
+        ui = self.request.GET.get('ui')
+        if ui in ('old', 'new'):
+            return ui
+        profile = getattr(self.request, 'profile', None)
+        if profile is not None and profile.problem_ui in ('old', 'new'):
+            return profile.problem_ui
+        return 'new'
+
     def get_template_names(self):
-        # One layout for everybody: the workspace (statement | editor + try-run, resizable panes).
         if not getattr(settings, 'RUN_ENABLED', True):
             return ['problem/problem.html']
-        return ['problem/problem-ws.html']
+        return ['problem/problem-vnoj.html' if self.get_problem_ui() == 'old' else 'problem/problem-ws.html']
 
     def get_recent_submissions(self):
         """The viewer's last few submissions to this problem (inside a contest: only those made in it)."""
@@ -508,6 +522,10 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
                                                                           problem=self.object).exists()
         context['recent_submissions'] = self.get_recent_submissions() if context['has_submissions'] else []
         context['run_enabled'] = getattr(settings, 'RUN_ENABLED', True)
+        if context['run_enabled']:
+            query = self.request.GET.copy()
+            query['ui'] = 'new' if self.get_problem_ui() == 'old' else 'old'
+            context['switch_ui_url'] = '%s?%s' % (self.request.path, query.urlencode())
         context['contest_problem'] = contest_problem
         context.update(self.get_clarifications_context())
         if contest_problem:
@@ -543,6 +561,8 @@ class ProblemDetail(ProblemMixin, ProblemClarificationsMixin, SolvedProblemMixin
                 tickets = tickets.filter(own_ticket_filter(user.profile.id))
             context['has_tickets'] = tickets.exists()
             context['num_open_tickets'] = tickets.filter(is_open=True).values('id').distinct().count()
+
+        context['hint_info'] = hint_context(self.object, user, self.request.in_contest, can_edit)
 
         try:
             context['editorial'] = Solution.objects.get(problem=self.object)
@@ -1131,13 +1151,15 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
         context = super().get_context_data(**kwargs)
         context['formset'] = self.get_formset()
         context['site_languages_json'] = mark_safe(json.dumps({code: str(name) for code, name in settings.LANGUAGES}))
+        context['polygon_enabled'] = polygon_configured()
         return context
 
     def post(self, request, *args, **kwargs):
         form = self.get_form()
         formset = self.get_formset()
         if form.is_valid() and formset.is_valid():
-            package = form.cleaned_data['package'].file
+            polygon_problem = (form.cleaned_data.get('polygon_problem') or '').strip()
+            package = form.cleaned_data['package'].file if form.cleaned_data.get('package') else None
             code = form.cleaned_data['code']
             do_update = form.cleaned_data['do_update']
             config = {
@@ -1158,7 +1180,13 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                     else:
                         config['polygon_to_site_language_map'][polygon_language] = site_language
 
+            downloaded = None
             try:
+                if polygon_problem:
+                    client = PolygonClient.from_settings()
+                    downloaded, _package_info = fetch_full_package(client, resolve_problem_id(client, polygon_problem))
+                    package = downloaded
+                    config = default_import_config(downloaded, config)
                 importer = PolygonImporter(
                     package=package,
                     code=code,
@@ -1169,12 +1197,34 @@ class ProblemImportPolygon(PermissionRequiredMixin, TitleMixin, FormView):
                     config=config,
                 )
                 importer.run()
-            except ImportPolygonError as e:
+            except (ImportPolygonError, PolygonApiError) as e:
                 return generic_message(request, _('Failed to import problem'), str(e), status=400)
+            finally:
+                if downloaded is not None:
+                    downloaded.close()
 
             return HttpResponseRedirect(reverse('problem_detail', args=[code]))
 
         return self.render_to_response(self.get_context_data())
+
+
+class ProblemPolygonCheck(PermissionRequiredMixin, View):
+    """Checks the one link / name / ID the user pasted (never lists the whole Polygon account). For a list of
+    problems, returns only the problems of that list."""
+    permission_required = 'judge.import_polygon_package'
+
+    def get(self, request, *args, **kwargs):
+        if not polygon_configured():
+            return JsonResponse({'enabled': False, 'error': str(_('Direct import from Polygon is off.'))}, status=400)
+        try:
+            client = PolygonClient.from_settings()
+            result = polygon_lookup(client, request.GET.get('q', ''))
+            if result['kind'] == 'problem':
+                for p in result['problems']:
+                    p['package'] = polygon_package_status(client, p['id'])
+        except PolygonApiError as e:
+            return JsonResponse({'enabled': True, 'error': str(e)}, status=404)
+        return JsonResponse(dict(result, enabled=True))
 
 
 class ProblemUpdatePolygon(ProblemImportPolygon, ProblemMixin, SingleObjectMixin):

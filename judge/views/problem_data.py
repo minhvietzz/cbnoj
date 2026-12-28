@@ -319,8 +319,21 @@ class ProblemDataView(TitleMixin, ProblemManagerMixin):
 
     def post(self, request, *args, **kwargs):
         self.object = problem = self.get_object()
+        # CBNoj: file zip lớn đã được tải lên theo mảnh (judge/views/problem_data_chunk.py)
+        from judge.views.problem_data_chunk import attach_chunked_zip, remove_quietly
+        chunk_path, chunk_error = attach_chunked_zip(request, problem)
+        try:
+            return self.save_data(request, problem, chunk_error)
+        finally:
+            if chunk_path:
+                request.FILES['problem-data-zipfile'].close()
+                remove_quietly(chunk_path)
+
+    def save_data(self, request, problem, chunk_error=None):
         data_form = self.get_data_form(post=True)
         valid_files = self.get_valid_files(data_form, post=True)
+        if chunk_error:
+            data_form.zip_valid_err = chunk_error
         cases_formset = self.get_case_formset(valid_files, post=True)
         if self.check_valid(data_form, cases_formset):
             data = data_form.save()

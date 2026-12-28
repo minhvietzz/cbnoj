@@ -7630,8 +7630,8 @@ msgid "Your file is"
 msgstr "File của bạn là"
 
 #: templates/problem/data.html:640
-msgid "Maximum allowed is 100 MB."
-msgstr "Giới hạn tối đa là 100 MB."
+msgid "Maximum allowed is 500 MB."
+msgstr "Giới hạn tối đa là 500 MB."
 
 #: templates/problem/data.html:655
 msgid "Test file must be a ZIP file"
@@ -13472,3 +13472,574 @@ msgstr "Bài nộp này thuộc lượt thi offline. Kết quả được ẩn c
 
 msgid "Received"
 msgstr "Đã nhận"
+
+msgid "Hints"
+msgstr "Gợi ý"
+
+msgid "%(count)d wrong submissions so far"
+msgstr "đã nộp sai %(count)d lần"
+
+msgid "Hint %(n)d"
+msgstr "Gợi ý %(n)d"
+
+msgid "Opens after %(count)d more wrong submission(s)."
+msgstr "Mở sau khi bạn nộp sai thêm %(count)d lần."
+
+msgid "hint number"
+msgstr "số thứ tự gợi ý"
+
+msgid "Hints are shown in this order, smallest first."
+msgstr "Gợi ý hiện theo thứ tự này, nhỏ trước."
+
+msgid "wrong submissions to unlock"
+msgstr "số lần nộp sai để mở khóa"
+
+msgid "The hint opens after the user has made this many wrong submissions to the problem (0 = always open). Users who solved the problem and problem editors see every hint."
+msgstr "Gợi ý mở ra khi người dùng đã nộp sai bài này đủ số lần (0 = luôn mở). Người đã giải được bài và người chỉnh sửa bài luôn thấy mọi gợi ý."
+
+msgid "hint content"
+msgstr "nội dung gợi ý"
+
+msgid "hint"
+msgstr "gợi ý"
+
+msgid "hints"
+msgstr "gợi ý"
+
+msgid "Hint %(order)d for %(problem)s"
+msgstr "Gợi ý %(order)d cho %(problem)s"
+
+msgid "Generate a random join code"
+msgstr "Tạo mã tham gia ngẫu nhiên"
+
+msgid "Replaces the code above with a long random one. Short codes are easy to guess."
+msgstr "Thay mã ở trên bằng một mã ngẫu nhiên dài. Mã ngắn rất dễ bị đoán."
+
+msgid "The join code needs at least %(n)d characters: letters, digits, - or _. Tick \"generate\" to get a random one."
+msgstr "Mã tham gia cần ít nhất %(n)d ký tự: chữ, số, dấu - hoặc _. Hãy tích \"Tạo mã ngẫu nhiên\" để có một mã tốt."
+
+msgid "Too many wrong codes. Try again in a few minutes."
+msgstr "Nhập sai mã quá nhiều lần. Hãy thử lại sau vài phút."
+
+msgid "In contest"
+msgstr "Đang thi"
+
+msgid "Virtual contest"
+msgstr "Thi ảo"
+
+msgid "Minimize"
+msgstr "Thu gọn"
+
+msgid "Expand"
+msgstr "Mở rộng"
+
+msgid "Click the place on the map closest to you."
+msgstr "Bấm vào nơi gần bạn nhất trên bản đồ."
+
+msgid "Vietnam (UTC+7)"
+msgstr "Việt Nam (UTC+7)"
+
+msgid "Selected:"
+msgstr "Đã chọn:"
+
+msgid "Preparing…"
+msgstr "Đang chuẩn bị…"
+
+msgid "Sample test"
+msgstr "Test đề"
+
+msgid "Skipped (shared time limit exceeded)"
+msgstr "Bỏ qua (quá giờ chung)"
+
+msgid "Time limit exceeded"
+msgstr "Quá thời gian"
+
+msgid "Memory limit exceeded"
+msgstr "Quá bộ nhớ"
+
+msgid "Output limit exceeded"
+msgstr "In ra quá nhiều"
+
+msgid "Runtime error"
+msgstr "Lỗi khi chạy"
+
+msgid "Finished running"
+msgstr "Chạy xong"
+
+msgid "Matches the expected output"
+msgstr "Khớp kết quả mong đợi"
+
+msgid "Differs from the expected output"
+msgstr "Khác kết quả mong đợi"
+
+msgid "Delete this test"
+msgstr "Xóa test này"
+
+msgid "Your tests"
+msgstr "Test của bạn"
+
+msgid "This problem has no examples. Add your own test."
+msgstr "Bài này chưa có ví dụ. Hãy thêm test của bạn."
+
+msgid "Input (stdin or input file)"
+msgstr "Input (stdin hoặc file input)"
+
+msgid "Expected output (optional)"
+msgstr "Kết quả mong đợi (không bắt buộc)"
+
+msgid "Test input"
+msgstr "Input của test"
+
+msgid "Expected output"
+msgstr "Kết quả mong đợi"
+
+msgid "Could not run"
+msgstr "Không chạy được"
+
+msgid "Compilation error"
+msgstr "Lỗi biên dịch"
+
+msgid "Run your code first."
+msgstr "Bạn cần chạy code trước."
+
+msgid "reads"
+msgstr "đọc"
+
+msgid "writes"
+msgstr "ghi"
+
+msgid "Files received"
+msgstr "Đã nhận file"
+
+msgid "Standard input/output (stdin/stdout)"
+msgstr "Nhập xuất chuẩn (stdin/stdout)"
+
+msgid "Your output"
+msgstr "Kết quả của bạn"
+
+msgid "truncated"
+msgstr "đã cắt bớt"
+
+msgid "Expected"
+msgstr "Mong đợi"
+
+msgid "(not set)"
+msgstr "(không đặt)"
+
+msgid "Error message"
+msgstr "Thông báo lỗi"
+
+msgid "This language does not support test runs; you can still submit normally."
+msgstr "Ngôn ngữ này chưa hỗ trợ chạy thử, bạn vẫn nộp bài bình thường."
+
+msgid "No test has data to run."
+msgstr "Chưa có test nào có dữ liệu để chạy."
+
+msgid "There is no code to run."
+msgstr "Chưa có code để chạy."
+
+msgid "Running..."
+msgstr "Đang chạy..."
+
+msgid "Cannot run right now, please try again later."
+msgstr "Không chạy thử được lúc này, thử lại sau."
+
+msgid "Other"
+msgstr "Khác"
+
+msgid "Choose language"
+msgstr "Chọn ngôn ngữ"
+
+msgid "file submission"
+msgstr "nộp file"
+
+msgid "Language family"
+msgstr "Họ ngôn ngữ"
+
+msgid "Choose language / version"
+msgstr "Chọn ngôn ngữ / phiên bản"
+
+msgid "Discussion"
+msgstr "Thảo luận"
+
+msgid "Restore panels to default size"
+msgstr "Đưa các khung về kích thước mặc định"
+
+msgid "Reset layout"
+msgstr "Đặt lại khung"
+
+msgid "Drag to resize width"
+msgstr "Kéo để đổi độ rộng"
+
+msgid "Drag to resize width, double-click to reset"
+msgstr "Kéo để đổi độ rộng, bấm đúp để đặt lại"
+
+msgid "Code editor"
+msgstr "Soạn code"
+
+msgid "Drag to resize height"
+msgstr "Kéo để đổi độ cao"
+
+msgid "Drag to resize height, double-click to reset"
+msgstr "Kéo để đổi độ cao, bấm đúp để đặt lại"
+
+msgid "Test result"
+msgstr "Kết quả"
+
+msgid "Log in to test-run and submit your solution."
+msgstr "Đăng nhập để chạy thử và nộp bài."
+
+msgid "Draft saved"
+msgstr "Đã lưu bản nháp"
+
+msgid "Could not save (browser blocks storage)"
+msgstr "Không lưu được (trình duyệt chặn lưu trữ)"
+
+msgid "Font size"
+msgstr "Cỡ chữ"
+
+msgid "Alt + mouse wheel or Alt + / Alt −"
+msgstr "Alt + lăn chuột hoặc Alt + / Alt −"
+
+msgid "lines"
+msgstr "dòng"
+
+msgid "Using the default template"
+msgstr "Đang dùng mẫu mặc định"
+
+msgid "You have unsaved changes"
+msgstr "Bạn có thay đổi chưa lưu"
+
+msgid "Insert suggested template"
+msgstr "Chèn mẫu gợi ý"
+
+msgid "No changes yet"
+msgstr "Chưa có thay đổi"
+
+msgid "Discard changes"
+msgstr "Hủy thay đổi"
+
+msgid "Automatic"
+msgstr "Tự động"
+
+msgid "Similar submissions"
+msgstr "Bài giống nhau"
+
+msgid "Clear template"
+msgstr "Xóa"
+
+msgid "This error is usually caused by picking the wrong language: C++ code submitted as C. Choose C++17 (or C++20) in the language box when submitting."
+msgstr "Lỗi này thường do chọn nhầm ngôn ngữ: code C++ nhưng nộp bằng ngôn ngữ C. Hãy chọn C++17 (hoặc C++20) ở ô ngôn ngữ khi nộp bài."
+
+msgid "The program has no main() function, or main is written wrongly (it must be int main())."
+msgstr "Chương trình chưa có hàm main(), hoặc hàm main viết sai (phải là int main())."
+
+msgid "Missing #include <iostream> or the line using namespace std; (or write std::cin, std::cout)."
+msgstr "Thiếu #include <iostream> hoặc thiếu dòng using namespace std; (hoặc phải viết std::cin, std::cout)."
+
+msgid "Missing #include <string> or using namespace std;."
+msgstr "Thiếu #include <string> hoặc using namespace std;."
+
+msgid "Missing the matching header (for example #include <vector>, <map>, <set>...) or using namespace std;."
+msgstr "Thiếu thư viện tương ứng (ví dụ #include <vector>, <map>, <set>...) hoặc using namespace std;."
+
+msgid "Missing #include <algorithm> or using namespace std;."
+msgstr "Thiếu #include <algorithm> hoặc using namespace std;."
+
+msgid "Missing #include <cstdio> (or <stdio.h>)."
+msgstr "Thiếu #include <cstdio> (hoặc <stdio.h>)."
+
+msgid "A name (variable or function) is used before it is declared, or is misspelled. C/C++ are case-sensitive, and a variable can only be used inside the { } scope where it is declared."
+msgstr "Một tên (biến hoặc hàm) được dùng khi chưa khai báo, hoặc viết sai tên. C/C++ phân biệt chữ hoa và chữ thường, và biến chỉ dùng được trong phạm vi { } nơi nó được khai báo."
+
+msgid "A ; is missing at the end of a statement. Look at the line just before the reported line as well."
+msgstr "Thiếu dấu ; ở cuối một câu lệnh. Hãy xem cả dòng ngay trước dòng báo lỗi."
+
+msgid "The number of curly braces { } does not match (one too many or too few)."
+msgstr "Số dấu ngoặc nhọn { } không khớp (thừa hoặc thiếu một dấu)."
+
+msgid "A parenthesis ( ) is missing or extra, or an expression is written wrongly."
+msgstr "Thiếu hoặc thừa dấu ngoặc tròn ( ), hoặc viết sai một biểu thức."
+
+msgid "The code contains a strange character, usually copied from Word, Zalo or the web (curly quotes “ ”, special spaces). Retype that character directly in the editor."
+msgstr "Trong code có ký tự lạ, thường do chép từ Word, Zalo hoặc web (nháy cong “ ”, dấu cách đặc biệt). Hãy gõ lại ký tự đó trực tiếp trong ô soạn thảo."
+
+msgid "A function is called or an operator is used with the wrong data type or number of arguments."
+msgstr "Gọi hàm hoặc dùng toán tử với kiểu dữ liệu hay số lượng tham số không đúng."
+
+msgid "A value of the wrong data type is assigned or passed (for example assigning a string to an integer)."
+msgstr "Gán hoặc truyền giá trị sai kiểu dữ liệu (ví dụ gán chuỗi cho số nguyên)."
+
+msgid "A name is declared twice in the same scope."
+msgstr "Một tên bị khai báo hai lần trong cùng phạm vi."
+
+msgid "You may have used a single = where a comparison is needed (write ==), or assigned to something that cannot be assigned to."
+msgstr "Có thể bạn dùng một dấu = ở chỗ cần so sánh (phải viết ==), hoặc gán giá trị vào thứ không gán được."
+
+msgid "The closing quote of a string or character is missing."
+msgstr "Thiếu dấu nháy đóng ở một chuỗi hoặc ký tự."
+
+msgid "[ ] is used on something that is not an array, or the array index is not an integer."
+msgstr "Dùng [ ] với thứ không phải mảng, hoặc chỉ số mảng không phải số nguyên."
+
+msgid "The dot (.) is used on a variable that is not a struct/class (for example an integer)."
+msgstr "Dùng dấu chấm (.) với biến không phải struct/class (ví dụ một số nguyên)."
+
+msgid "A function has a return type but some path does not return any value."
+msgstr "Hàm có kiểu trả về nhưng có đường chạy không return giá trị nào."
+
+msgid "The main function must return int."
+msgstr "Hàm main phải có kiểu trả về int."
+
+msgid "Python: wrong indentation. Lines in the same block must be indented equally (do not mix Tab and spaces)."
+msgstr "Python: thụt lề sai. Các dòng cùng khối phải thụt lề bằng nhau (không trộn Tab và dấu cách)."
+
+msgid "Python: the closing quote of a string is missing."
+msgstr "Python: thiếu dấu nháy đóng ở một chuỗi."
+
+msgid "Python: syntax error. Check the colon (:) after if/for/while/def, and the brackets and quotes of the reported line and the line just before it."
+msgstr "Python: sai cú pháp. Kiểm tra dấu hai chấm (:) sau if/for/while/def, dấu ngoặc và dấu nháy của dòng báo lỗi và dòng ngay trước nó."
+
+msgid "Java: the public class must be named Main (or the name the problem asks for)."
+msgstr "Java: lớp public phải đặt tên là Main (hoặc tên mà đề bài yêu cầu)."
+
+msgid "Java: a name is used before it is declared, misspelled, or an import is missing."
+msgstr "Java: dùng tên chưa khai báo, viết sai tên hoặc thiếu import."
+
+msgid "Java: a ; is missing at the end of a statement."
+msgstr "Java: thiếu dấu ; ở cuối câu lệnh."
+
+msgid "Pascal: syntax error, usually a missing ; or missing begin/end."
+msgstr "Pascal: sai cú pháp, thường là thiếu dấu ; hoặc thiếu begin/end."
+
+msgid "Pascal: a name is used before it is declared or is misspelled."
+msgstr "Pascal: dùng tên chưa khai báo hoặc viết sai tên."
+
+msgid "Restored your last Scratch draft for this problem."
+msgstr "Đã khôi phục bản nháp Scratch lần trước của bài này."
+
+msgid "Scratch editor"
+msgstr "Trình soạn Scratch"
+
+msgid "Loading the Scratch editor…"
+msgstr "Đang tải trình soạn Scratch…"
+
+msgid "Your project is submitted as a .sb3 file when you press Submit."
+msgstr "Khi bấm Nộp bài, dự án sẽ được gửi đi dưới dạng tệp .sb3."
+
+msgid "Could not open this file as a Scratch project."
+msgstr "Không mở được tệp này như một dự án Scratch."
+
+msgid "The Scratch editor is not ready yet. Wait a moment, or upload a .sb3 file."
+msgstr "Trình soạn Scratch chưa sẵn sàng. Hãy đợi một lát, hoặc tải lên tệp .sb3."
+
+msgid "Packing your project…"
+msgstr "Đang đóng gói dự án…"
+
+msgid "Could not pack the Scratch project. Try again, or save it to your computer and upload the file."
+msgstr "Không đóng gói được dự án Scratch. Hãy thử lại, hoặc lưu về máy rồi tải tệp lên."
+
+msgid "Expand editor"
+msgstr "Phóng to trình soạn"
+
+msgid "Back to the problem"
+msgstr "Quay lại đề bài"
+
+msgid "Tip: rotate your phone sideways for more room."
+msgstr "Mẹo: xoay ngang điện thoại để có nhiều chỗ hơn."
+
+msgid "Opened the file in the Scratch editor."
+msgstr "Đã mở tệp trong trình soạn Scratch."
+
+msgid "Please choose a .sb3 file."
+msgstr "Hãy chọn tệp có đuôi .sb3."
+
+msgid "View test data of all problems (read-only)"
+msgstr "Xem dữ liệu test của mọi bài (chỉ đọc)"
+
+msgid "Classic VNOJ layout"
+msgstr "Giao diện VNOJ cổ điển"
+
+msgid "Workspace layout (editor and try-run)"
+msgstr "Giao diện làm bài (soạn code + chạy thử)"
+
+msgid "Problem page layout:"
+msgstr "Giao diện trang bài tập:"
+
+msgid "Workspace layout"
+msgstr "Giao diện làm bài"
+
+msgid "Switch to the workspace layout (statement, editor and try-run side by side)"
+msgstr "Chuyển sang giao diện làm bài (đề, trình soạn và chạy thử cạnh nhau)"
+
+msgid "Switch to the classic VNOJ layout"
+msgstr "Chuyển sang giao diện VNOJ cổ điển"
+
+msgid "You can still switch on any problem page with the button next to the statement."
+msgstr "Vẫn có thể chuyển nhanh ngay trên trang bài tập bằng nút cạnh đề bài."
+
+msgid "Classic (VNOJ)"
+msgstr "VNOJ cổ điển"
+
+msgid "Workspace (editor + try-run)"
+msgstr "Làm bài + chạy thử"
+
+#: templates/problem/problem-ws.html
+msgid "VNOJ classic"
+msgstr "VNOJ cổ điển"
+
+#: judge/utils/polygon_api.py
+msgid "The Polygon account is not configured on this site."
+msgstr "Trang chưa được cấu hình tài khoản Polygon."
+
+#: judge/utils/polygon_api.py
+msgid "Cannot reach Polygon. Please try again later."
+msgstr "Không kết nối được tới Polygon. Hãy thử lại sau."
+
+#: judge/utils/polygon_api.py
+msgid "Polygon returned an unexpected answer for %s."
+msgstr "Polygon trả về kết quả không hợp lệ cho %s."
+
+#: judge/utils/polygon_api.py
+msgid "Polygon refused the request: %s"
+msgstr "Polygon từ chối yêu cầu: %s"
+
+#: judge/utils/polygon_api.py
+msgid "Polygon answered HTTP %(code)s for %(method)s."
+msgstr "Polygon trả về HTTP %(code)s cho %(method)s."
+
+#: judge/utils/polygon_api.py
+msgid "The package is larger than %d MB."
+msgstr "Gói lớn hơn %d MB."
+
+#: judge/utils/polygon_api.py
+msgid "Polygon did not return a zip file."
+msgstr "Polygon không trả về file zip."
+
+#: judge/utils/polygon_api.py
+msgid "The package of this problem is still being built on Polygon. Try again in a minute."
+msgstr "Gói của bài này đang được build trên Polygon. Hãy thử lại sau một phút."
+
+#: judge/utils/polygon_api.py
+msgid "This problem has no ready full package. On Polygon open the problem, go to Packages and build a \"Full\" package, then try again."
+msgstr "Bài này chưa có gói đầy đủ (Full) sẵn sàng. Trên Polygon, mở bài, vào Packages, build gói \"Full\" rồi thử lại."
+
+#: judge/utils/polygon_api.py
+msgid "Polygon problem ID"
+msgstr "ID bài trên Polygon"
+
+#: judge/utils/polygon_api.py
+msgid "Or fetch the newest full package straight from Polygon. Share the problem with the CBNoj Polygon account first, then pick it here (leave the file empty)."
+msgstr "Hoặc lấy gói đầy đủ mới nhất trực tiếp từ Polygon. Hãy chia sẻ bài cho tài khoản Polygon của CBNoj trước, rồi chọn ở đây (và để trống ô tải file)."
+
+#: judge/utils/polygon_api.py
+msgid "Provide either a package file or a Polygon problem, not both or neither."
+msgstr "Hãy chọn đúng một trong hai: file gói hoặc bài trên Polygon."
+
+#: judge/models/interface.py
+msgid "Polygon account"
+msgstr "Tài khoản Polygon"
+
+#: judge/models/interface.py
+msgid "API key"
+msgstr "Khóa API"
+
+#: judge/models/interface.py
+msgid "API secret"
+msgstr "Bí mật API"
+
+#: judge/models/interface.py
+msgid "API URL"
+msgstr "Địa chỉ API"
+
+#: judge/models/interface.py
+msgid "Leave blank for https://polygon.codeforces.com"
+msgstr "Để trống thì dùng https://polygon.codeforces.com"
+
+#: judge/models/interface.py
+msgid "Write-only. Leave blank to keep the current secret."
+msgstr "Chỉ ghi, không hiển thị lại. Để trống để giữ nguyên bí mật hiện tại."
+
+#: judge/utils/polygon_api.py
+msgid "Enter a Polygon problem ID, name or link."
+msgstr "Hãy nhập ID, tên hoặc link bài trên Polygon."
+
+#: judge/utils/polygon_api.py
+msgid "Could not find a problem in this link."
+msgstr "Không tìm thấy bài trong link này."
+
+#: judge/utils/polygon_api.py
+msgid "No problem named \"%s\" is shared with the CBNoj Polygon account. Share it with the account on Polygon first."
+msgstr "Không có bài tên \"%s\" nào được chia sẻ cho tài khoản Polygon của CBNoj. Hãy chia sẻ bài cho tài khoản trên Polygon trước."
+
+#: judge/utils/polygon_api.py
+msgid "Several problems are named \"%(name)s\" (IDs: %(ids)s). Use the ID instead."
+msgstr "Có nhiều bài tên \"%(name)s\" (ID: %(ids)s). Hãy dùng ID."
+
+#: judge/utils/polygon_api.py
+msgid "Polygon problem"
+msgstr "Bài trên Polygon"
+
+#: judge/utils/polygon_api.py
+msgid "Or fetch the newest full package straight from Polygon: paste the problem link, its name or ID and press Check. Share the problem with the CBNoj Polygon account first (leave the file empty)."
+msgstr "Hoặc lấy gói đầy đủ mới nhất trực tiếp từ Polygon: dán link bài, tên bài hoặc ID rồi bấm Kiểm tra. Hãy chia sẻ bài cho tài khoản Polygon của CBNoj trước (và để trống ô tải file)."
+
+#: judge/utils/polygon_api.py
+msgid "Direct import from Polygon is off. Enter the CBNoj Polygon account key in the admin site to turn it on:"
+msgstr "Nhập trực tiếp từ Polygon đang tắt. Hãy nhập khóa của tài khoản Polygon CBNoj trong trang quản trị để bật:"
+
+#: judge/utils/polygon_api.py
+msgid "Full package is ready"
+msgstr "Đã có gói đầy đủ, nhập được"
+
+#: judge/utils/polygon_api.py
+msgid "Package is still being built on Polygon"
+msgstr "Gói đang được dựng trên Polygon, thử lại sau ít phút"
+
+#: judge/utils/polygon_api.py
+msgid "No full package yet: build a \"Full\" package on Polygon"
+msgstr "Chưa có gói đầy đủ: hãy dựng gói \"Full\" trên Polygon"
+
+#: judge/utils/polygon_api.py
+msgid "Checking on Polygon..."
+msgstr "Đang kiểm tra trên Polygon..."
+
+#: judge/utils/polygon_api.py
+msgid "This is a list. Pick the problem to import:"
+msgstr "Đây là một danh sách. Chọn bài cần nhập:"
+
+#: judge/utils/polygon_api.py
+msgid "Several problems match. Click the one you want."
+msgstr "Có nhiều bài khớp. Bấm vào bài bạn muốn."
+
+#: judge/utils/polygon_api.py
+msgid "Could not reach Polygon."
+msgstr "Không kết nối được Polygon."
+
+#: judge/utils/polygon_api.py
+msgid "Direct import from Polygon is off."
+msgstr "Nhập trực tiếp từ Polygon đang tắt."
+
+#: judge/utils/polygon_api.py
+msgid "This problem was not found or is not shared with the CBNoj Polygon account. Share it with the account on Polygon first."
+msgstr "Không tìm thấy bài này hoặc bài chưa được chia sẻ cho tài khoản Polygon của CBNoj. Hãy chia sẻ bài cho tài khoản trên Polygon trước."
+
+#: judge/utils/polygon_api.py
+msgid "Polygon list #%(id)s was not found or is not shared with the CBNoj account (%(why)s)."
+msgstr "Không tìm thấy danh sách Polygon #%(id)s hoặc danh sách chưa được chia sẻ cho tài khoản CBNoj (%(why)s)."
+
+#: judge/utils/polygon_api.py
+msgid "This Polygon list has no problems the CBNoj account can see."
+msgstr "Danh sách Polygon này không có bài nào mà tài khoản CBNoj xem được."
+
+#: judge/utils/polygon_api.py
+msgid "This is a list of problems. Check it and pick one problem from it."
+msgstr "Đây là một danh sách bài. Hãy bấm Kiểm tra rồi chọn một bài trong đó."
+
+#: judge/views/problem_data_chunk.py
+msgid "Not enough disk space on the server."
+msgstr "Máy chủ không đủ chỗ trống trên ổ đĩa."
+
+#: judge/views/problem_data_chunk.py
+msgid "The uploaded file is incomplete. Please upload it again."
+msgstr "File tải lên chưa đủ. Vui lòng tải lại."

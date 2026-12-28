@@ -11,6 +11,57 @@
                 'vietnamese': 'vi',
             };
 
+            // Direct Polygon import: check only the pasted link / name / ID (or the problems of a pasted list).
+            (function () {
+                var $id = $('#id_polygon_problem');
+                if (!$id.length) return;
+                var $check = $('<button type="button" class="button" style="margin-left: 8px">').text({{ _('Check')|htmltojs }});
+                var $result = $('<div class="polygon-check-result" style="margin-top: 6px">');
+                $id.after($check);
+                $check.after($result);
+                var pkgText = {
+                    ready: {{ _('Full package is ready')|htmltojs }},
+                    building: {{ _('Package is still being built on Polygon')|htmltojs }},
+                    none: {{ _('No full package yet: build a "Full" package on Polygon')|htmltojs }}
+                };
+                function label(p) {
+                    return p.name + ' (#' + p.id + ', ' + p.owner + ', rev ' + p.revision + ')';
+                }
+                function check() {
+                    var q = $.trim($id.val());
+                    if (!q) { $result.text({{ _('Enter a Polygon problem ID, name or link.')|htmltojs }}); return; }
+                    $check.prop('disabled', true);
+                    $result.text({{ _('Checking on Polygon...')|htmltojs }});
+                    $.getJSON({{ url('problem_polygon_check')|htmltojs }}, {q: q}).done(function (data) {
+                        $result.empty();
+                        if (data.kind === 'contest') {
+                            $result.append($('<div>').text({{ _('This is a list. Pick the problem to import:')|htmltojs }}));
+                            var $sel = $('<select style="max-width: 420px">').append($('<option value="">').text('--------'));
+                            data.problems.forEach(function (p) {
+                                $sel.append($('<option>').val(p.id).text((p.index ? p.index + '. ' : '') + label(p)));
+                            });
+                            $sel.on('change', function () { if ($(this).val()) { $id.val($(this).val()); check(); } });
+                            $result.append($sel);
+                        } else {
+                            data.problems.forEach(function (p) {
+                                var $line = $('<div>').text('\u2714 ' + label(p) + ' \u2014 ' + (pkgText[p.package] || ''));
+                                if (data.problems.length > 1) {
+                                    $line.css('cursor', 'pointer').on('click', function () { $id.val(p.id); check(); });
+                                }
+                                $result.append($line);
+                            });
+                            if (data.problems.length > 1) {
+                                $result.append($('<div class="helptext">').text({{ _('Several problems match. Click the one you want.')|htmltojs }}));
+                            }
+                        }
+                    }).fail(function (xhr) {
+                        $result.text((xhr.responseJSON && xhr.responseJSON.error) || {{ _('Could not reach Polygon.')|htmltojs }});
+                    }).always(function () { $check.prop('disabled', false); });
+                }
+                $check.on('click', check);
+                $id.on('keydown', function (e) { if (e.which === 13) { e.preventDefault(); check(); } });
+            })();
+
             $('#statements-table').hide();
             $('#id_main_tutorial_language').parent().parent().hide();
 
@@ -123,6 +174,10 @@
         {% endif %}
         {% csrf_token %}
         {{ formset.management_form }}
+        {% if not polygon_enabled and request.user.is_superuser %}
+            <div class="alert alert-info">{{ _('Direct import from Polygon is off. Enter the CBNoj Polygon account key in the admin site to turn it on:') }}
+                <a href="{{ url('admin:judge_polygonaccount_changelist') }}">{{ _('Polygon account') }}</a></div>
+        {% endif %}
         <table class="django-as-table">{{ form.as_table() }}</table>
         <table class="table" id="statements-table">
             <thead>

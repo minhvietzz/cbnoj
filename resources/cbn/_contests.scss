@@ -211,3 +211,48 @@ body.cbn-ui #cell_legend tr.first-solve td { background: var(--c-ok-bg); color: 
 body.cbn-ui #cell_legend tr.full-score td { background: var(--c-ok-bg); color: var(--c-ok-fg); }
 body.cbn-ui #cell_legend tr.failed-score td { background: var(--c-bad-bg); color: var(--c-bad-fg); }
 body.cbn-ui #cell_legend tr.pending td { background: var(--c-soft); color: var(--c-mute); }
+
+// ---- contest create/edit form: the page's own `tbody td { white-space: nowrap }` (meant for the problem table) also hit the
+// settings table, so long help texts never wrapped and the whole form grew wider than its card ------------------------------
+body.cbn-ui form.form-area { min-width: 0; max-width: 100%; }
+body.cbn-ui form.form-area .django-as-table { width: 100%; table-layout: auto; }
+body.cbn-ui form.form-area .django-as-table tbody td,
+body.cbn-ui form.form-area .django-as-table tbody th { white-space: normal; overflow-wrap: anywhere; }
+body.cbn-ui form.form-area .django-as-table td { min-width: 0; }
+body.cbn-ui form.form-area .django-as-table input:not([type=checkbox]):not([type=radio]),
+body.cbn-ui form.form-area .django-as-table select { width: 100%; max-width: 420px; box-sizing: border-box; }
+body.cbn-ui form.form-area .django-as-table .martor-field,
+body.cbn-ui form.form-area .django-as-table .martor-toolbar,
+body.cbn-ui form.form-area .django-as-table .martor-preview,
+body.cbn-ui form.form-area .django-as-table .django-select2 + .select2-container { width: 100% !important; max-width: 100%; box-sizing: border-box; }
+body.cbn-ui form.form-area .django-as-table .select2-container { max-width: 100%; }
+
+// problem table of the contest form: fixed share per column so it always fits the card
+body.cbn-ui form.form-area #problem-table { width: 100%; max-width: 100%; }
+body.cbn-ui form.form-area #problem-table th.problem-column { width: 40% !important; }
+body.cbn-ui form.form-area #problem-table th, body.cbn-ui form.form-area #problem-table td { padding-left: 10px; padding-right: 10px; }
+body.cbn-ui form.form-area #problem-table td { min-width: 0; }
+body.cbn-ui form.form-area #problem-table td input[type=number],
+body.cbn-ui form.form-area #problem-table td input[type=text] { width: 100%; min-width: 56px; max-width: 150px; box-sizing: border-box; }
+body.cbn-ui form.form-area #problem-table td .select2-container { width: 100% !important; min-width: 0; max-width: 100%; }
+body.cbn-ui form.form-area #problem-table.dragdrop-mode th.order-column { width: 1em; }
+body.cbn-ui form.form-area #problem-table th { white-space: normal; }
+
+@media (max-width: 760px) {
+    // settings table: label above the field
+    body.cbn-ui form.form-area .django-as-table, body.cbn-ui form.form-area .django-as-table tbody,
+    body.cbn-ui form.form-area .django-as-table tr, body.cbn-ui form.form-area .django-as-table th,
+    body.cbn-ui form.form-area .django-as-table td { display: block; width: 100%; box-sizing: border-box; }
+    body.cbn-ui form.form-area .django-as-table th { width: 100%; padding: 8px 0 4px; max-width: none; }
+    body.cbn-ui form.form-area .django-as-table input:not([type=checkbox]):not([type=radio]) { max-width: 100%; }
+    // problem table scrolls sideways inside the card instead of widening the page
+    body.cbn-ui form.form-area #problem-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    body.cbn-ui form.form-area #problem-table th.problem-column { width: auto !important; min-width: 190px; }
+    body.cbn-ui form.form-area #problem-table td:first-child { min-width: 190px; }
+}
+
+@media (max-width: 960px) {
+    body.cbn-ui form.form-area #problem-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    body.cbn-ui form.form-area #problem-table th.problem-column { width: auto !important; min-width: 190px; }
+    body.cbn-ui form.form-area #problem-table td:first-child { min-width: 190px; }
+}

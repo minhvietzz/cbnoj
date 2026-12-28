@@ -1,9 +1,14 @@
 from django.test import SimpleTestCase
+from django.utils import translation
 
 from judge.utils.compile_hints import MAX_HINTS, compile_hints
 
 
 class CompileHintsTest(SimpleTestCase):
+    def setUp(self):
+        translation.activate('vi')   # the assertions below look for Vietnamese words
+        self.addCleanup(translation.deactivate)
+
     def test_missing_iostream(self):
         hints = compile_hints("a.cpp:5:5: error: 'cout' was not declared in this scope")
         self.assertTrue(any('iostream' in h for h in hints))

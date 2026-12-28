@@ -425,3 +425,16 @@ body.cbn-ui .martor-field .ace_gutter, body.cbn-ui .ep .ace_gutter { background:
 body.cbn-ui .martor-field .ace_cursor, body.cbn-ui .ep .ace_cursor { color: var(--c-ink) !important; }
 body.cbn-ui .martor-field .ace_marker-layer .ace_active-line, body.cbn-ui .martor-field .ace_gutter-active-line { background: var(--c-soft) !important; }
 body.cbn-ui .martor-field .ace_print-margin { display: none; }
+
+// segmented controls (theme / problem layout / template tabs): label centred both ways in every button
+body.cbn-ui .ep-seg { align-items: stretch; }
+body.cbn-ui .ep-seg button, body.cbn-ui .ep-seg button:hover {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 0 12px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+}

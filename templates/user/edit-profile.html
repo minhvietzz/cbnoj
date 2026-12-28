@@ -94,7 +94,7 @@
         .ep { --ep-box: #f4f5f7; --ep-chip: #e6e9ff; --ep-line: #e3e6ee; --ep-muted: #5b6785; --ep-text: #1a2b4c; --ep-title: #0003d4; --ep-field: #ffffff; --ep-bar: #f7f8fa; --ep-shadow: #e5e7eb; --ep-warn: #946000; --ep-ok: #12804a; }
         body[data-theme="dark"] .ep { --ep-box: #0d0d1a; --ep-chip: #23254f; --ep-line: #2a2c52; --ep-muted: #a6a9d6; --ep-text: #e8e8f5; --ep-title: #8a8cff; --ep-field: #0d0d1a; --ep-bar: #1a1a38; --ep-shadow: #06061a; --ep-warn: #ffd479; --ep-ok: #6fe3a0; }
         .ep-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
-        .ep-toc { flex: 0 0 230px; display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 2px solid var(--ep-line); border-radius: 22px; background: var(--ep-bar); box-shadow: 0 3px 0 var(--ep-shadow); position: sticky; top: 16px; }
+        .ep-toc { flex: 0 0 230px; display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 2px solid var(--ep-line); border-radius: 22px; background: var(--ep-bar); box-shadow: 0 3px 0 var(--ep-shadow); position: sticky; top: 84px; z-index: 30; }
         .ep-toc a { padding: 10px 14px; border-radius: 14px; font-weight: 700; font-size: 15px; color: var(--ep-text); text-decoration: none; }
         .ep-toc a:hover { background: var(--ep-box); }
         .ep-toc a.on { background: var(--ep-chip); color: var(--ep-title); font-weight: 800; }
@@ -312,6 +312,13 @@
         $(function () {
             var $form = $('#edit-form');
 
+            $('.ep-field').each(function () {
+                var $lab = $(this).children('span').first(), $s = $(this).find('select').first();
+                if ($lab.length && $s.length && $s.attr('id')) {
+                    if (!$lab.attr('id')) $lab.attr('id', 'eplbl-' + $s.attr('id'));
+                    $s.attr('aria-labelledby', $lab.attr('id'));
+                }
+            });
             // table of contents highlights the section being read
             var $links = $('.ep-toc a');
             function spy() {
@@ -328,6 +335,7 @@
                 $select.on('change', paint); paint();
             }
             bind($('#id_site_theme'), $('#ep-theme'));
+            bind($('#id_problem_ui'), $('#ep-ui'));
 
             // code templates: one editor, four tabs
             var SAMPLES = {
@@ -344,7 +352,7 @@
                 for (var i = 1; i <= n; i++) out.push(i);
                 $gut.text(out.join('\n')).scrollTop(cur().scrollTop());
                 var v = $.trim(cur().val());
-                $('#ep-tpl-info').text(v ? cur().val().split('\n').length + ' dòng' : 'Đang dùng mẫu mặc định');
+                $('#ep-tpl-info').text(v ? cur().val().split('\n').length + ' ' + {{ _('lines')|tojson }} : {{ _('Using the default template')|tojson }});
             }
             function showTab(t) {
                 tab = t;
@@ -364,7 +372,7 @@
             function dirty() {
                 if (changed) return;
                 changed = true;
-                $('.ep-savebar').addClass('dirty').find('.msg').text('Bạn có thay đổi chưa lưu');
+                $('.ep-savebar').addClass('dirty').find('.msg').text({{ _('You have unsaved changes')|tojson }});
             }
             $form.on('input change', 'input, select, textarea', dirty);
             $('#ep-cancel').on('click', function () { window.location.href = window.location.pathname; });
@@ -445,30 +453,39 @@
                     <section class="ep-card" id="ep-prefs">
                         <div class="ep-eyebrow">{{ _('PREFERENCES') }}</div>
                         <div class="ep-grid2">
-                            <label class="ep-field" title="{{ _('Select your closest major city') }}">
+                            <div class="ep-field" title="{{ _('Select your closest major city') }}">
                                 <span>{{ _('Time zone:') }}</span>
                                 {{ form.timezone }}
-                            </label>
-                            <label class="ep-field">
+                            </div>
+                            <div class="ep-field">
                                 <span>{{ _('Language:') }}</span>
                                 {{ form.language }}
-                            </label>
-                            <label class="ep-field">
+                            </div>
+                            <div class="ep-field">
                                 <span>{{ _('Editor theme:') }}</span>
                                 {{ form.ace_theme }}
-                            </label>
+                            </div>
                             {% if has_math_config %}
-                                <label class="ep-field">
+                                <div class="ep-field">
                                     <span>{{ _('Math engine:') }}</span>
                                     {{ form.math_engine }}
-                                </label>
+                                </div>
                             {% endif %}
                             <div class="ep-field">
                                 <span>{{ _('Site theme:') }}</span>
                                 <div class="ep-hidden">{{ form.site_theme }}</div>
                                 <div class="ep-seg" id="ep-theme" role="radiogroup" aria-label="{{ _('Site theme:') }}">
                                     {% for value, label in form.site_theme.field.choices %}
-                                        <button type="button" role="radio" data-v="{{ value }}" aria-checked="false">{{ 'Tự động' if value == 'auto' else label }}</button>
+                                        <button type="button" role="radio" data-v="{{ value }}" aria-checked="false">{{ _('Automatic') if value == 'auto' else label }}</button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="ep-field" title="{{ _('You can still switch on any problem page with the button next to the statement.') }}">
+                                <span>{{ _('Problem page layout:') }}</span>
+                                <div class="ep-hidden">{{ form.problem_ui }}</div>
+                                <div class="ep-seg" id="ep-ui" role="radiogroup" aria-label="{{ _('Problem page layout:') }}">
+                                    {% for value, label in form.problem_ui.field.choices %}
+                                        <button type="button" role="radio" data-v="{{ value }}" aria-checked="false">{{ label }}</button>
                                     {% endfor %}
                                 </div>
                             </div>
@@ -498,8 +515,8 @@
                             </div>
                             <span class="info" id="ep-tpl-info"></span>
                             <span class="sp"></span>
-                            <button type="button" class="ep-btn" id="ep-tpl-sample">Chèn mẫu gợi ý</button>
-                            <button type="button" class="ep-btn" id="ep-tpl-clear">Xóa</button>
+                            <button type="button" class="ep-btn" id="ep-tpl-sample">{{ _('Insert suggested template') }}</button>
+                            <button type="button" class="ep-btn" id="ep-tpl-clear">{{ _('Clear template') }}</button>
                         </div>
                         <div class="ep-editor">
                             <div class="ep-gutter" id="ep-gutter" aria-hidden="true"></div>
@@ -587,8 +604,8 @@
 
                     <div class="ep-savebar" role="region" aria-label="{{ _('Update profile') }}">
                         <span class="dot" aria-hidden="true"></span>
-                        <span class="msg">Chưa có thay đổi</span>
-                        <button type="button" class="cancel" id="ep-cancel">Hủy thay đổi</button>
+                        <span class="msg">{{ _('No changes yet') }}</span>
+                        <button type="button" class="cancel" id="ep-cancel">{{ _('Discard changes') }}</button>
                         <input type="submit" class="submit-bar" value="{{ _('Update profile') }}">
                     </div>
                 </div>
