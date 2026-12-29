@@ -4,7 +4,7 @@
 <div class="og-head">
     <div class="og-id">
         {# Tổ chức chưa đặt logo riêng thì dùng logo CBNoj #}
-        <img src="{{ organization.logo_override_image|camo if organization.logo_override_image else static('icons/logo-color.svg') }}" alt="" width="56" height="56" style="flex:none;box-sizing:border-box;padding:4px;background:#fff;border-radius:8px;object-fit:contain">
+        <img class="og-logo" src="{{ organization.logo_override_image|camo if organization.logo_override_image else static('icons/logo-color.svg') }}" alt="" width="56" height="56" style="flex:none;box-sizing:border-box;padding:4px;background:#fff;border-radius:8px;object-fit:contain">
         <div class="og-name">
             <h1>{{ organization.name }}</h1>
             <span class="og-sub">{{ _('Organization') }} &middot; {{ organization.member_count }} {{ _('members') }}{% if org_class_count is defined and org_class_count is not none %} &middot; {{ org_class_count }} {{ _('classes') }}{% endif %}</span>

@@ -52,13 +52,16 @@ class UIPagesTestCase(TestCase):
     def test_profile(self):
         self.check('user_page', 'ui_student')
 
-    def test_problem_single_layout(self):
-        # every user gets the one two-column layout, whatever the (now unused) problem_ui column says
+    def test_problem_layouts(self):
+        # the saved choice picks the layout: 'new' is the two-column workspace, 'old' the stock VNOJ page
         for ui in ('old', 'new'):
             Profile.objects.update(problem_ui=ui)
             response = self.check('problem_detail', 'uip')
             self.assertContains(response, 'UI Problem')
-            self.assertContains(response, 'ws-crumb')
+            if ui == 'new':
+                self.assertContains(response, 'ws-crumb')
+            else:
+                self.assertNotContains(response, 'ws-crumb')
             self.assertNotContains(response, 'ui-new')
 
 

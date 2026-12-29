@@ -577,7 +577,7 @@ $(function () {
     // `skip` > 0: bắt đầu từ giữa chuỗi (đã thành 4 chấm) để thấy chuyển động ngay khi vừa hiện.
     function morphSrc(name, skip) {
         var t = svgText[name];
-        if (t && skip) t = t.replace(/<animate/g, '<animate begin="-' + skip + 's"');
+        if (t && skip) t = t.replace(/<animate(Transform)?(?=\s)/g, '$& begin="-' + skip + 's"');
         return t ? URL.createObjectURL(new Blob([t], {type: 'image/svg+xml'})) : null;
     }
 
@@ -645,7 +645,7 @@ $(function () {
         if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
         if (/\.(zip|7z|gz|pdf|png|jpe?g|gif|svg|csv|xlsx?|docx?|txt|in|out|sb3)$|download|export/i.test(u.pathname)) return;
         start(function () { return e.defaultPrevented; }, 10000);
-    });
+    }, true);  // pha bắt giữ: menu trên cùng gọi stopPropagation nên pha nổi bọt không tới đây
 
     window.addEventListener('submit', function (e) {
         var form = e.target;

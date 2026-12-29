@@ -43,6 +43,11 @@ jobs:
         pip install -r requirements.txt
         pip install coverage
         cp .ci.settings.py dmoj/local_settings.py
+    - name: Compile translations
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends gettext
+        python manage.py compilemessages -l vi
     - name: Collect jsi18n
       run: python manage.py compilejsi18n
     - name: Run unit tests
